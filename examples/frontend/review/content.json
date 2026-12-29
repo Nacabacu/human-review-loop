@@ -1,0 +1,16 @@
+{"project": "Fern Street Plants", "id": "example-frontend", "theme": {"accent": "#1f5a3d"},
+ "parts": [
+  {"id": "decide", "name": "Decide", "group": "Your turn", "say": "Questions only you can answer.", "items": [
+   {"id": "D1", "name": "Which top should the home page have?", "text": "The page is live with A. B and C are drafts.",
+    "options": {"A": {"text": "Words beside the plant", "pic": "shots/desktop/new.png"}, "B": {"text": "The plant across the whole width", "pic": "shots/desktop/wide.png"}, "C": {"text": "Only words, very large", "pic": "shots/desktop/words.png"}},
+    "advice": "A", "why": "A shows the plant, the promise and the button without scrolling, also on a phone."},
+   {"id": "D2", "name": "Should prices show on the home page?", "options": {"A": "Yes, under every plant", "B": "No, only on the page of the plant"}, "advice": "A", "why": "All four plants cost under $35, so the price helps to sell."}]},
+  {"id": "changed", "name": "What I changed", "group": "Your turn", "say": "Already on the site. Tick what is good.", "items": [
+   {"id": "N1", "name": "Home page", "tick": true, "text": "The button says what happens and is easy to see. The plant is back.", "about": ["Layout", "Words", "Picture", "Color"],
+    "pics": [{"label": "Before", "src": "shots/desktop/old.png"}, {"label": "After", "src": "shots/desktop/new.png"}], "links": [{"label": "Open the page", "href": "../app/index.html"}]},
+   {"id": "N2", "name": "Home page on a phone", "tick": true, "about": ["Layout", "Words", "Picture", "Color"],
+    "pics": [{"label": "Before", "src": "shots/phone/old.png"}, {"label": "After", "src": "shots/phone/new.png"}]}]},
+  {"id": "words", "name": "Words", "group": "The site as it is now", "say": "Every sentence a visitor reads.", "cols": ["Place", "Text"], "items": [
+   {"id": "W-title", "cells": ["Title", "Plants that forgive you"], "head": "Home page"},
+   {"id": "W-lead", "cells": ["Under the title", "Six kinds that live with little light and late watering. Delivered in the pot they grew in."]},
+   {"id": "W-button", "cells": ["Button", "See the six plants"]}]}]}

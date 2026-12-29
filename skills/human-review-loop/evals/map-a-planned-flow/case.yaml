@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: map-a-planned-flow
+expected_outcome: |
+  A review page with a flow map from the first screen to delivery, with skipping, cancelling and failures, and questions about what is undecided. Clearly marked as a plan.

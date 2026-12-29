@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fern Street Plants</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:17px/1.55 Georgia,serif;color:#20302a;background:#fbfaf4}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 5vw;border-bottom:1px solid #d9ddcf}header b{font-size:22px}nav a{margin-left:22px;color:inherit}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:5vw;padding:5vw;align-items:center}h1{font-size:clamp(32px,4.4vw,58px);line-height:1.08;margin:0 0 16px;text-wrap:balance}
+.plant{width:100%;aspect-ratio:4/3;background:#cfe0c6;border-radius:6px;display:block}
+.buy{display:inline-block;margin-top:14px;padding:13px 24px;background:#1f5a3d;color:#fff;border-radius:6px;text-decoration:none;font:600 17px system-ui}
+.list{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:0 5vw 5vw}.list div{font:16px/1.4 system-ui}.list b{display:block;margin-top:8px}
+.old .hero{display:block;text-align:center;background:#cfe0c6;padding:9vw 5vw}.old .hero svg{display:none}.old .buy{background:#8fae84;font-size:14px;padding:8px 14px}.old .list{grid-template-columns:repeat(2,1fr)}
+.wide .hero{grid-template-columns:1fr;gap:20px;padding-top:0;padding-inline:0}.wide .hero>div{padding:0 5vw}.wide .plant{aspect-ratio:3/1;border-radius:0;order:-1}
+.words .hero svg{display:none}.words .hero{grid-template-columns:1fr;padding-block:9vw}.words h1{font-size:clamp(40px,8vw,104px);max-width:12ch}
+@media(max-width:640px){.hero{grid-template-columns:1fr}.list{grid-template-columns:1fr 1fr}nav a:nth-child(n+2){display:none}}
+</style><body>
+<header><b>Fern Street</b><nav><a href="#">Plants</a><a href="#">Care</a><a href="#">Visit</a></nav></header>
+<section class="hero"><div><h1>Plants that forgive you</h1><p>Six kinds that live with little light and late watering. Delivered in the pot they grew in.</p><a class="buy" href="#list">See the six plants</a></div><svg class="plant" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice"><g fill="#1f5a3d"><path d="M200 230C120 190 90 120 120 60c50 30 80 90 80 170z"/><path d="M200 230c80-40 110-110 80-170-50 30-80 90-80 170z" fill="#2f7a53"/><path d="M200 230c-20-70-14-140 0-190 14 50 20 120 0 190z" fill="#4d9a6c"/></g><path d="M150 225h100l-12 60h-76z" fill="#c86f4a"/></svg></section>
+<section class="list" id="list"></section>
+<script>document.body.className=new URLSearchParams(location.search).get('look')||'';for(const [n,p,c] of [['Snake plant','$24','#cfe0c6'],['Pothos','$18','#e7dfc4'],['ZZ plant','$32','#d5dfe2'],['Spider plant','$16','#e8d3c8']])document.getElementById('list').insertAdjacentHTML('beforeend',`<div><span class="plant" style="background:${c}"></span><b>${n}</b>${p}</div>`)</script></body></html>

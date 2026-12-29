@@ -1,0 +1,725 @@
+{
+ "project": "Puffin Post",
+ "id": "example-platformer",
+ "theme": {
+  "accent": "#f2762e",
+  "mode": "light"
+ },
+ "parts": [
+  {
+   "id": "decide",
+   "name": "Decide",
+   "group": "Your turn",
+   "say": "What only you can decide.",
+   "items": [
+    {
+     "id": "D2",
+     "name": "How does level 5 look?",
+     "text": "The game changes from day to night here.",
+     "options": {
+      "A": {
+       "text": "A clear night",
+       "pic": "shots/level/look-night.png"
+      },
+      "B": {
+       "text": "A storm",
+       "pic": "shots/level/look-storm.png"
+      }
+     },
+     "advice": "A",
+     "why": "The letters are easier to see, and the storm could be kept for the end."
+    }
+   ]
+  },
+  {
+   "id": "levels",
+   "name": "Levels",
+   "group": "Your turn",
+   "say": "The computer played each of them, without the crabs.",
+   "items": [
+    {
+     "id": "L1",
+     "name": "1. First Delivery",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/level/L1.png"
+      }
+     ],
+     "facts": [
+      [
+       "Letters",
+       4
+      ],
+      [
+       "Can be finished",
+       "yes"
+      ]
+     ],
+     "links": [
+      {
+       "label": "Play it",
+       "href": "../app/index.html?level=1&v=2"
+      }
+     ]
+    },
+    {
+     "id": "L2",
+     "name": "2. Crab Steps",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/level/L2.png"
+      }
+     ],
+     "facts": [
+      [
+       "Letters",
+       4
+      ],
+      [
+       "Can be finished",
+       "yes"
+      ]
+     ],
+     "links": [
+      {
+       "label": "Play it",
+       "href": "../app/index.html?level=2&v=2"
+      }
+     ]
+    },
+    {
+     "id": "L3",
+     "name": "3. Hanging Garden",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/level/L3.png"
+      }
+     ],
+     "facts": [
+      [
+       "Letters",
+       4
+      ],
+      [
+       "Can be finished",
+       "yes"
+      ]
+     ],
+     "links": [
+      {
+       "label": "Play it",
+       "href": "../app/index.html?level=3&v=2"
+      }
+     ]
+    },
+    {
+     "id": "L4",
+     "name": "4. The Long Gap",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/level/L4.png"
+      }
+     ],
+     "facts": [
+      [
+       "Letters",
+       4
+      ],
+      [
+       "Can be finished",
+       "no"
+      ]
+     ],
+     "links": [
+      {
+       "label": "Play it",
+       "href": "../app/index.html?level=4&v=2"
+      }
+     ]
+    },
+    {
+     "id": "L5",
+     "name": "5. Night Post",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/level/L5.png"
+      }
+     ],
+     "facts": [
+      [
+       "Letters",
+       4
+      ],
+      [
+       "Can be finished",
+       "yes"
+      ]
+     ],
+     "links": [
+      {
+       "label": "Play it",
+       "href": "../app/index.html?level=5&v=2"
+      }
+     ]
+    },
+    {
+     "id": "L6",
+     "name": "6. The Lighthouse",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/level/L6.png"
+      }
+     ],
+     "facts": [
+      [
+       "Letters",
+       4
+      ],
+      [
+       "Can be finished",
+       "yes"
+      ]
+     ],
+     "links": [
+      {
+       "label": "Play it",
+       "href": "../app/index.html?level=6&v=2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "who",
+   "name": "Who you meet",
+   "group": "Your turn",
+   "say": "Everybody in the game.",
+   "layout": "grid",
+   "items": [
+    {
+     "id": "C-puffin",
+     "name": "Puffin",
+     "text": "You. He carries the post.",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/who/puffin.png"
+      }
+     ]
+    },
+    {
+     "id": "C-gull",
+     "name": "Gull",
+     "text": "The letter thief. Above the cliffs from level 3 on.",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/who/gull.png"
+      }
+     ]
+    },
+    {
+     "id": "C-crab",
+     "name": "Crab",
+     "text": "Walks up and down. Touch him, and you go back.",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/who/crab.png"
+      }
+     ]
+    },
+    {
+     "id": "C-jelly",
+     "name": "Jellyfish",
+     "text": "Lives where you fall.",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/who/jelly.png"
+      }
+     ]
+    },
+    {
+     "id": "C-seal",
+     "name": "Seal",
+     "text": "Sleeps in front of the lighthouse. Not in a level yet.",
+     "tick": true,
+     "pics": [
+      {
+       "src": "shots/who/seal.png"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "feel",
+   "name": "How it feels",
+   "group": "Your turn",
+   "say": "Play a level first: arrow keys, and space to jump.",
+   "items": [
+    {
+     "id": "J-jump",
+     "name": "The jump",
+     "text": "The same in all levels.",
+     "tick": true,
+     "facts": [
+      [
+       "Height",
+       "2.7 blocks"
+      ],
+      [
+       "Reach",
+       "3.8 blocks"
+      ],
+      [
+       "In the air",
+       "0.57 seconds"
+      ]
+     ],
+     "links": [
+      {
+       "label": "Try it",
+       "href": "../app/index.html?level=1&v=2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sound",
+   "name": "Sound",
+   "group": "Your turn",
+   "say": "Press play.",
+   "items": [
+    {
+     "id": "S-jump",
+     "name": "Jump",
+     "tick": true,
+     "sounds": [
+      {
+       "label": "Play",
+       "src": "sound/jump.wav"
+      }
+     ]
+    },
+    {
+     "id": "S-letter",
+     "name": "A letter",
+     "tick": true,
+     "sounds": [
+      {
+       "label": "Play",
+       "src": "sound/letter.wav"
+      }
+     ]
+    },
+    {
+     "id": "S-splash",
+     "name": "Into the sea",
+     "tick": true,
+     "sounds": [
+      {
+       "label": "Play",
+       "src": "sound/splash.wav"
+      }
+     ]
+    },
+    {
+     "id": "S-delivered",
+     "name": "Delivered",
+     "tick": true,
+     "sounds": [
+      {
+       "label": "Play",
+       "src": "sound/delivered.wav"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "guide",
+   "name": "Guide",
+   "group": "The game as it is now",
+   "say": "How the game works, in the order you meet it.",
+   "items": [
+    {
+     "id": "G1",
+     "name": "A delivery",
+     "text": "You are a puffin with a bag of letters. Pick up every letter, then go to the red mailbox. It opens only when no letter is left.",
+     "pics": [
+      {
+       "src": "shots/level/L1.png"
+      }
+     ]
+    },
+    {
+     "id": "G2",
+     "name": "Over the sea",
+     "text": "Space jumps. Whoever falls into the sea starts again at the last letter.",
+     "pics": [
+      {
+       "src": "shots/level/L3.png"
+      }
+     ]
+    },
+    {
+     "id": "G3",
+     "name": "Crabs",
+     "text": "They walk a few steps up and down. Touching one is like falling. They can’t be beaten, only jumped over.",
+     "pics": [
+      {
+       "src": "shots/level/L2.png"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "look",
+   "name": "Look",
+   "group": "The game as it is now",
+   "say": "Three times of day. Everything is painted with these colors.",
+   "items": [
+    {
+     "id": "K-day",
+     "name": "Day",
+     "text": "Levels 1, 2, 3",
+     "colors": [
+      [
+       "Sky, above",
+       "#8fd3e8"
+      ],
+      [
+       "Sky, below",
+       "#e9f6e4"
+      ],
+      [
+       "Sea",
+       "#2b7fa3"
+      ],
+      [
+       "Grass",
+       "#4b8f5a"
+      ],
+      [
+       "Rock",
+       "#6d6a75"
+      ],
+      [
+       "Sun",
+       "#ffe27a"
+      ]
+     ],
+     "pics": [
+      {
+       "src": "shots/level/L1.png"
+      }
+     ]
+    },
+    {
+     "id": "K-dawn",
+     "name": "Dawn",
+     "text": "Levels 4, 6",
+     "colors": [
+      [
+       "Sky, above",
+       "#f7a58b"
+      ],
+      [
+       "Sky, below",
+       "#fde3b0"
+      ],
+      [
+       "Sea",
+       "#3b6f95"
+      ],
+      [
+       "Grass",
+       "#577f4c"
+      ],
+      [
+       "Rock",
+       "#7a5a62"
+      ],
+      [
+       "Sun",
+       "#fff1c4"
+      ]
+     ],
+     "pics": [
+      {
+       "src": "shots/level/L4.png"
+      }
+     ]
+    },
+    {
+     "id": "K-night",
+     "name": "Night",
+     "text": "Levels 5",
+     "colors": [
+      [
+       "Sky, above",
+       "#1a2252"
+      ],
+      [
+       "Sky, below",
+       "#4b4a8c"
+      ],
+      [
+       "Sea",
+       "#16305c"
+      ],
+      [
+       "Grass",
+       "#2f6358"
+      ],
+      [
+       "Rock",
+       "#3c3a5c"
+      ],
+      [
+       "Moon",
+       "#f4f0d0"
+      ]
+     ],
+     "pics": [
+      {
+       "src": "shots/level/L5.png"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "assets",
+   "name": "Assets",
+   "group": "The game as it is now",
+   "say": "All 9 drawings: 5 animals and 4 things.",
+   "sections": [
+    {
+     "id": "things",
+     "name": "Things",
+     "layout": "grid",
+     "items": [
+      {
+       "id": "A-letter",
+       "name": "Letter",
+       "pics": [
+        {
+         "src": "shots/who/letter.png"
+        }
+       ],
+       "facts": [
+        [
+         "In levels",
+         "all"
+        ]
+       ]
+      },
+      {
+       "id": "A-mailbox",
+       "name": "Mailbox",
+       "pics": [
+        {
+         "src": "shots/who/mailbox.png"
+        }
+       ],
+       "facts": [
+        [
+         "In levels",
+         "all"
+        ]
+       ]
+      },
+      {
+       "id": "A-lighthouse",
+       "name": "Lighthouse",
+       "pics": [
+        {
+         "src": "shots/who/lighthouse.png"
+        }
+       ],
+       "facts": [
+        [
+         "In levels",
+         "6"
+        ]
+       ]
+      },
+      {
+       "id": "A-cliff",
+       "name": "Cliffs by day, at dawn, at night",
+       "pics": [
+        {
+         "src": "shots/who/cliff.png"
+        }
+       ],
+       "facts": [
+        [
+         "In levels",
+         "all"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "animals",
+     "name": "Animals",
+     "layout": "grid",
+     "items": [
+      {
+       "id": "A-puffin",
+       "name": "Puffin",
+       "pics": [
+        {
+         "src": "shots/who/puffin.png"
+        }
+       ],
+       "facts": [
+        [
+         "In levels",
+         "all"
+        ]
+       ]
+      },
+      {
+       "id": "A-gull",
+       "name": "Gull",
+       "pics": [
+        {
+         "src": "shots/who/gull.png"
+        }
+       ],
+       "facts": [
+        [
+         "In levels",
+         "3, 4, 5, 6"
+        ]
+       ]
+      },
+      {
+       "id": "A-crab",
+       "name": "Crab",
+       "pics": [
+        {
+         "src": "shots/who/crab.png"
+        }
+       ],
+       "facts": [
+        [
+         "In levels",
+         "2, 3, 4, 5, 6"
+        ]
+       ]
+      },
+      {
+       "id": "A-jelly",
+       "name": "Jellyfish",
+       "pics": [
+        {
+         "src": "shots/who/jelly.png"
+        }
+       ],
+       "facts": [
+        [
+         "In levels",
+         "3, 5"
+        ]
+       ]
+      },
+      {
+       "id": "A-seal",
+       "name": "Seal",
+       "pics": [
+        {
+         "src": "shots/who/seal.png"
+        }
+       ],
+       "facts": [
+        [
+         "In levels",
+         "none yet"
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rules",
+   "name": "Numbers",
+   "group": "The game as it is now",
+   "say": "Every number that you can feel.",
+   "cols": [
+    "What",
+    "Now"
+   ],
+   "items": [
+    {
+     "id": "R-gravity",
+     "cells": [
+      "Pull to the ground",
+      "0.62"
+     ]
+    },
+    {
+     "id": "R-push",
+     "cells": [
+      "Push of a jump",
+      "10.6"
+     ]
+    },
+    {
+     "id": "R-run",
+     "cells": [
+      "Running",
+      "3.6"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "plans",
+   "name": "Plans",
+   "group": "Behind the game",
+   "say": "Where we are and what is next.",
+   "file": "../docs/plan.md"
+  },
+  {
+   "id": "decisions",
+   "name": "Decisions",
+   "group": "Behind the game",
+   "say": "What was decided, and why.",
+   "file": "../docs/decisions.md"
+  },
+  {
+   "id": "docs",
+   "name": "Documents",
+   "group": "Behind the game",
+   "say": "The idea of the game, and how it speaks.",
+   "sections": [
+    {
+     "id": "design",
+     "name": "Design",
+     "file": "../docs/design.md"
+    },
+    {
+     "id": "style",
+     "name": "Style",
+     "file": "../docs/style.md"
+    }
+   ]
+  }
+ ]
+}

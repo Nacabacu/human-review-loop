@@ -1,0 +1,66 @@
+{
+ "C-frog": {
+  "pics": [
+   {
+    "file": "kept/51a4e0ab89.svg",
+    "label": "Before",
+    "sha": "51a4e0ab89"
+   },
+   {
+    "file": "kept/2f95eac0d4.svg",
+    "label": "After",
+    "sha": "2f95eac0d4"
+   }
+  ],
+  "words": {
+   "facts": [
+    [
+     "Cost",
+     1
+    ],
+    [
+     "Health",
+     3
+    ]
+   ],
+   "name": "Puddle Frog",
+   "name2": "กบแอ่งน้ำ",
+   "text": "Hops 1 leaf. Never sinks.",
+   "text2": "กระโดดทีละ 1 ใบ ไม่มีวันจม"
+  },
+  "round": 1,
+  "date": "2026-12-29"
+ },
+ "C-heron": {
+  "pics": [
+   {
+    "file": "kept/55ff472e1d.svg",
+    "label": "Before",
+    "sha": "55ff472e1d"
+   },
+   {
+    "file": "kept/05b56439b3.svg",
+    "label": "After",
+    "sha": "05b56439b3"
+   }
+  ],
+  "words": {
+   "facts": [
+    [
+     "Cost",
+     3
+    ],
+    [
+     "Health",
+     5
+    ]
+   ],
+   "name": "Patient Heron",
+   "name2": "นกกระสาใจเย็น",
+   "text": "Waits. Eats whoever lands beside it.",
+   "text2": "ยืนรอ ใครลงข้าง ๆ โดนกิน"
+  },
+  "round": 1,
+  "date": "2026-12-29"
+ }
+}

@@ -1,0 +1,65 @@
+{
+ "out": "shots",
+ "sizes": {
+  "phone": [
+   390,
+   844
+  ],
+  "desktop": [
+   1280,
+   800
+  ]
+ },
+ "pages": [
+  {
+   "id": "home",
+   "url": "../app/index.html?v=1&page=home",
+   "wait": 50
+  },
+  {
+   "id": "menu",
+   "url": "../app/index.html?v=1&page=menu",
+   "wait": 50
+  },
+  {
+   "id": "bowl",
+   "url": "../app/index.html?v=1&page=bowl",
+   "wait": 50
+  },
+  {
+   "id": "basket",
+   "url": "../app/index.html?v=1&page=basket",
+   "wait": 50
+  },
+  {
+   "id": "pay",
+   "url": "../app/index.html?v=1&page=pay",
+   "wait": 50
+  },
+  {
+   "id": "declined",
+   "url": "../app/index.html?v=1&page=declined",
+   "wait": 50
+  },
+  {
+   "id": "ready",
+   "url": "../app/index.html?v=1&page=ready",
+   "wait": 50
+  },
+  {
+   "id": "closed",
+   "url": "../app/index.html?v=1&page=closed",
+   "wait": 50
+  },
+  {
+   "id": "home-side",
+   "url": "../app/index.html?v=1&page=home&look=side",
+   "wait": 50
+  },
+  {
+   "id": "home-middle",
+   "url": "../app/index.html?v=1&page=home&look=middle",
+   "wait": 50
+  }
+ ]
+}

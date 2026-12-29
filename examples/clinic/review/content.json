@@ -1,0 +1,565 @@
+{
+ "project": "Northside Vets",
+ "id": "example-clinic",
+ "lang2": "es",
+ "theme": {
+  "accent": "#5a45c4",
+  "mode": "light"
+ },
+ "parts": [
+  {
+   "id": "book",
+   "name": "Booking on a phone",
+   "group": "Your turn",
+   "say": "What clients see.",
+   "layout": "grid",
+   "items": [
+    {
+     "id": "P-who",
+     "name": "Who is coming",
+     "text": "The animals this client has.",
+     "tick": true,
+     "pics": [
+      "shots/phone/who.png"
+     ]
+    },
+    {
+     "id": "P-why",
+     "name": "What is wrong",
+     "text": "The two red ones are emergencies.",
+     "tick": true,
+     "pics": [
+      "shots/phone/why.png"
+     ]
+    },
+    {
+     "id": "P-when",
+     "name": "When",
+     "text": "Free times for a visit of 20 minutes.",
+     "tick": true,
+     "pics": [
+      "shots/phone/when.png"
+     ]
+    },
+    {
+     "id": "P-confirm",
+     "name": "Is this right",
+     "text": "The last look before booking.",
+     "tick": true,
+     "pics": [
+      "shots/phone/confirm.png"
+     ]
+    },
+    {
+     "id": "P-booked",
+     "name": "Booked",
+     "text": "With what to bring.",
+     "tick": true,
+     "pics": [
+      "shots/phone/booked.png"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trouble",
+   "name": "When it goes wrong",
+   "group": "Your turn",
+   "say": "Emergencies and full days.",
+   "layout": "grid",
+   "items": [
+    {
+     "id": "P-urgent",
+     "name": "Not breathing well",
+     "text": "What the client sees after choosing an emergency.",
+     "tick": true,
+     "pics": [
+      "shots/phone/urgent.png"
+     ]
+    },
+    {
+     "id": "P-full",
+     "name": "No times left",
+     "text": "With a way out.",
+     "tick": true,
+     "pics": [
+      "shots/phone/full.png"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "desk",
+   "name": "Reception",
+   "group": "Your turn",
+   "say": "What the clinic sees.",
+   "items": [
+    {
+     "id": "P-today",
+     "name": "Today",
+     "text": "What reception has open all day.",
+     "tick": true,
+     "pics": [
+      "shots/computer/today.png"
+     ]
+    },
+    {
+     "id": "P-patient",
+     "name": "One animal",
+     "text": "Its visits so far.",
+     "tick": true,
+     "pics": [
+      "shots/computer/patient.png"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "words",
+   "name": "Words",
+   "group": "Your turn",
+   "say": "On the pages and in messages.",
+   "cols": [
+    "English",
+    "Español"
+   ],
+   "colLangs": [
+    "en",
+    "es"
+   ],
+   "items": [
+    {
+     "id": "W-who",
+     "cells": [
+      "Who is coming?",
+      "¿Quién viene?"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-booked",
+     "cells": [
+      "See you on Tuesday at 9:00",
+      "Le esperamos el martes a las 9:00"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-remind",
+     "cells": [
+      "Luna has an appointment tomorrow at 9:00. Are you coming?",
+      "Luna tiene cita mañana a las 9:00. ¿Va a venir?"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-cancel",
+     "cells": [
+      "Do you want to cancel the appointment?",
+      "¿Quiere anular la cita?"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-full",
+     "cells": [
+      "No times left on Tuesday",
+      "No quedan horas el martes"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-urgent",
+     "cells": [
+      "Call us now. Don’t wait for an appointment.",
+      "Llámenos ya. No espere a tener cita."
+     ],
+     "tick": true
+    }
+   ]
+  },
+  {
+   "id": "prices",
+   "name": "Prices",
+   "group": "Your turn",
+   "say": "As the site will charge them.",
+   "cols": [
+    "What",
+    "Price"
+   ],
+   "items": [
+    {
+     "id": "N-visit",
+     "cells": [
+      "Visit, 20 minutes",
+      "€42"
+     ],
+     "tick": true
+    },
+    {
+     "id": "N-rabies",
+     "cells": [
+      "Rabies vaccine",
+      "€48"
+     ],
+     "tick": true
+    },
+    {
+     "id": "N-claws",
+     "cells": [
+      "Claws",
+      "€14"
+     ],
+     "tick": true
+    },
+    {
+     "id": "N-teeth",
+     "cells": [
+      "Teeth cleaned",
+      "€190"
+     ],
+     "tick": true
+    },
+    {
+     "id": "N-chip",
+     "cells": [
+      "Chip",
+      "€38"
+     ],
+     "tick": true
+    },
+    {
+     "id": "N-night",
+     "cells": [
+      "At night, on top",
+      "€85"
+     ],
+     "tick": true
+    }
+   ]
+  },
+  {
+   "id": "flow",
+   "name": "The way to a visit",
+   "group": "The app as it is now",
+   "say": "Every step, with the ways out.",
+   "flow": true,
+   "items": [
+    {
+     "id": "F-who",
+     "name": "Who is coming",
+     "text": "One animal for each booking.",
+     "kind": "start",
+     "pics": [
+      "shots/phone/who.png"
+     ],
+     "next": [
+      {
+       "to": "F-why",
+       "label": ""
+      }
+     ]
+    },
+    {
+     "id": "F-why",
+     "name": "What is wrong",
+     "text": "Decides how long the visit is.",
+     "kind": "step",
+     "pics": [
+      "shots/phone/why.png"
+     ],
+     "next": [
+      {
+       "to": "F-when",
+       "label": "Can wait"
+      },
+      {
+       "to": "F-urgent",
+       "label": "Emergency"
+      }
+     ]
+    },
+    {
+     "id": "F-when",
+     "name": "When",
+     "text": "Four days at a time.",
+     "kind": "step",
+     "pics": [
+      "shots/phone/when.png"
+     ],
+     "next": [
+      {
+       "to": "F-confirm",
+       "label": "Time chosen"
+      },
+      {
+       "to": "F-full",
+       "label": "Nothing free"
+      }
+     ]
+    },
+    {
+     "id": "F-confirm",
+     "name": "Is this right",
+     "text": "With the price.",
+     "kind": "step",
+     "pics": [
+      "shots/phone/confirm.png"
+     ],
+     "next": [
+      {
+       "to": "F-booked",
+       "label": "Book it"
+      },
+      {
+       "to": "F-when",
+       "label": "Change"
+      }
+     ]
+    },
+    {
+     "id": "F-booked",
+     "name": "Booked",
+     "text": "And a message one day before.",
+     "kind": "end",
+     "pics": [
+      "shots/phone/booked.png"
+     ],
+     "next": []
+    },
+    {
+     "id": "F-urgent",
+     "name": "Emergency",
+     "text": "The number to call.",
+     "kind": "end",
+     "pics": [
+      "shots/phone/urgent.png"
+     ],
+     "next": [
+      {
+       "to": "F-why",
+       "label": "Not urgent"
+      }
+     ]
+    },
+    {
+     "id": "F-full",
+     "name": "Nothing free",
+     "text": "The next free time, or a message.",
+     "kind": "step",
+     "pics": [
+      "shots/phone/full.png"
+     ],
+     "next": [
+      {
+       "to": "F-confirm",
+       "label": "Take it"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "may",
+   "name": "Who may do what",
+   "group": "The app as it is now",
+   "say": "The owner may do everything.",
+   "cols": [
+    "",
+    "Reception",
+    "Vet",
+    "Nurse"
+   ],
+   "items": [
+    {
+     "id": "R-times",
+     "cells": [
+      "Move a visit",
+      "yes",
+      "yes",
+      "yes"
+     ]
+    },
+    {
+     "id": "R-notes",
+     "cells": [
+      "Read medical notes",
+      "no",
+      "yes",
+      "yes"
+     ]
+    },
+    {
+     "id": "R-write",
+     "cells": [
+      "Write medical notes",
+      "no",
+      "yes",
+      "no"
+     ]
+    },
+    {
+     "id": "R-invoices",
+     "cells": [
+      "See invoices",
+      "yes",
+      "no",
+      "no"
+     ]
+    },
+    {
+     "id": "R-delete",
+     "cells": [
+      "Delete a client",
+      "no",
+      "no",
+      "no"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "look",
+   "name": "Look",
+   "group": "The app as it is now",
+   "say": "The design of the app: colors and buttons.",
+   "items": [
+    {
+     "id": "K-colors",
+     "name": "Colors",
+     "text": "Red is only for emergencies.",
+     "colors": [
+      [
+       "Text",
+       "#1b2340"
+      ],
+      [
+       "Main button",
+       "#5a45c4"
+      ],
+      [
+       "Choices",
+       "#e4dffb"
+      ],
+      [
+       "Top, warnings",
+       "#ffcf33"
+      ],
+      [
+       "Emergency",
+       "#c9331f"
+      ],
+      [
+       "Lines",
+       "#cfd2e2"
+      ]
+     ]
+    },
+    {
+     "id": "K-buttons",
+     "name": "Buttons and choices",
+     "text": "At least 58 pixels high, for a thumb that holds a dog.",
+     "pics": [
+      "shots/sheet/buttons.png"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "assets",
+   "name": "Drawings",
+   "group": "The app as it is now",
+   "say": "All 5 animals.",
+   "layout": "grid",
+   "maxSide": 400,
+   "items": [
+    {
+     "id": "A-luna",
+     "name": "Luna",
+     "facts": [
+      [
+       "On",
+       "Every page of a booking"
+      ]
+     ],
+     "pics": [
+      "shots/animal/luna.png"
+     ]
+    },
+    {
+     "id": "A-miso",
+     "name": "Miso",
+     "facts": [
+      [
+       "On",
+       "Who is coming, Today"
+      ]
+     ],
+     "pics": [
+      "shots/animal/miso.png"
+     ]
+    },
+    {
+     "id": "A-pip",
+     "name": "Pip",
+     "facts": [
+      [
+       "On",
+       "Who is coming, Today"
+      ]
+     ],
+     "pics": [
+      "shots/animal/pip.png"
+     ]
+    },
+    {
+     "id": "A-rex",
+     "name": "Rex",
+     "facts": [
+      [
+       "On",
+       "Today"
+      ]
+     ],
+     "pics": [
+      "shots/animal/rex.png"
+     ]
+    },
+    {
+     "id": "A-olive",
+     "name": "Olive",
+     "facts": [
+      [
+       "On",
+       "Today"
+      ]
+     ],
+     "pics": [
+      "shots/animal/olive.png"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "plans",
+   "name": "Plans",
+   "group": "Behind the app",
+   "say": "What is next, and what is missing.",
+   "file": "../docs/plan.md"
+  },
+  {
+   "id": "decisions",
+   "name": "Decisions",
+   "group": "Behind the app",
+   "say": "What was decided, and why.",
+   "file": "../docs/decisions.md"
+  },
+  {
+   "id": "docs",
+   "name": "What the clinic asked for",
+   "group": "Behind the app",
+   "say": "From the first talk with the clinic.",
+   "file": "../docs/brief.md"
+  }
+ ]
+}

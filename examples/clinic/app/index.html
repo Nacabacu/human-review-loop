@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Northside Vets</title>
+<!-- An invented vet clinic. Clients book on a phone, reception works on a computer. ?page=...&v=1, 2 or 3 is the state after each review -->
+<style>
+:root{--ink:#1b2340;--lav:#e4dffb;--deep:#5a45c4;--sun:#ffcf33;--red:#c9331f;--grass:#1c7a4d;--line:#cfd2e2}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:18px/1.45 "Gill Sans","Trebuchet MS",sans-serif}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px;font-weight:600}h2{font-size:21px;margin:0;font-weight:600}p{margin:0}
+button{font:600 18px "Gill Sans","Trebuchet MS",sans-serif;color:inherit;border:0;cursor:pointer}:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:var(--sun);font-weight:600}.top span{font-weight:400}
+.phone{padding:26px 20px}.soft{color:#535b7c}.go{display:block;width:100%;min-height:58px;border-radius:29px;background:var(--deep);color:#fff;margin-top:22px}.go.no{background:#fff;color:var(--ink);border:2px solid var(--ink);margin-top:12px}.go.red{background:var(--red)}
+.pets{display:grid;gap:12px;margin-top:20px}.pet{display:flex;gap:16px;align-items:center;padding:10px 16px;border-radius:20px;background:var(--lav);text-align:left}.pet svg{width:84px}.pet.on{background:var(--ink);color:#fff}.pet.on .soft{color:#cfd2ee}.pet.add{background:none;border:2px dashed var(--line);min-height:64px;justify-content:center}
+.why{display:grid;gap:10px;margin-top:20px}.why button{display:flex;justify-content:space-between;align-items:center;min-height:60px;padding:0 20px;border-radius:16px;background:var(--lav)}.why .bad{background:#ffe3dc;color:#8e1f10}
+.days{display:flex;gap:8px;margin:18px 0 20px}.days span{flex:1;text-align:center;padding:9px 0;border-radius:14px;border:2px solid var(--line);line-height:1.2}.days .on{background:var(--ink);border-color:var(--ink);color:#fff}
+.times{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.times span{padding:3px 9px;border-radius:8px;background:var(--lav);font-size:15px}
+.v2 .times,.v3 .times{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.v2 .times span,.v3 .times span{padding:15px 0;border-radius:14px;text-align:center;font-size:20px}.times .on{background:var(--ink)!important;color:#fff}
+.card{display:flex;gap:16px;align-items:center;border-radius:22px;background:var(--lav);padding:18px;margin-top:18px}.card svg{width:96px;flex:none}.call{font-size:47px;font-weight:600;line-height:1.05;margin:20px 0 6px;white-space:nowrap}
+.desk{display:grid;grid-template-columns:200px 1fr;min-height:100vh}.side{background:var(--ink);color:#fff;padding:24px 18px}.side b{display:block;font-size:21px;margin-bottom:24px}.side a{display:block;padding:11px 14px;border-radius:12px;margin-bottom:4px}.side .on{background:var(--deep)}
+.work{padding:26px 32px}.day{display:grid;grid-template-columns:64px repeat(3,1fr);margin-top:20px;border-top:2px solid var(--ink)}.day>*{min-height:64px;border-bottom:1px solid var(--line);padding:6px}.day .h{font-weight:600;min-height:40px}.day .t{color:#535b7c}
+.a{border-radius:12px;padding:5px 10px;background:var(--lav);font-size:16px;line-height:1.25;display:flex;gap:10px;align-items:center;height:100%}.a svg{width:42px;flex:none}.a.urgent{background:#ffe3dc}.a i{font-style:normal;display:inline-block;background:var(--sun);border-radius:6px;padding:0 6px;font-size:14px}
+table{border-collapse:collapse;width:100%;margin-top:18px}td,th{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line)}.two{display:grid;grid-template-columns:260px 1fr;gap:34px;margin-top:18px}.two svg{width:230px}
+</style>
+</head>
+<body>
+<script>
+const q = new URLSearchParams(location.search), page = q.get('page') || 'who', v = +(q.get('v') || 3);
+function pet(kind, fur, mark = '#fff') {
+  const eyes = '<circle cx="38" cy="54" r="5" fill="#1b2340"/><circle cx="62" cy="54" r="5" fill="#1b2340"/>', nose = '<path d="M44 66h12l-6 7z" fill="#1b2340"/><path d="M50 73v5m-9 2q9 6 18 0" stroke="#1b2340" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  const P = { dog: `<path d="M22 30q-18 4 -14 42q14 4 20 -12zM78 30q18 4 14 42q-14 4 -20 -12z" fill="${mark}"/><path d="M22 40q4 -22 28 -22t28 22q4 48 -28 50q-32 -2 -28 -50z" fill="${fur}"/><ellipse cx="50" cy="72" rx="17" ry="15" fill="#fff"/>${eyes}${nose}`,
+    cat: `<path d="M20 14l20 14h20l20 -14l4 44q-4 32 -34 32t-34 -32z" fill="${fur}"/><path d="M44 28h12l-6 16z" fill="${mark}"/>${eyes}${nose}<path d="M20 68l-14 -3M20 75l-14 3M80 68l14 -3M80 75l14 3" stroke="#1b2340" stroke-width="2"/>`,
+    rabbit: `<path d="M34 40q-14 -36 -2 -38t14 34zM66 40q14 -36 2 -38t-14 34z" fill="${fur}"/><circle cx="50" cy="62" r="30" fill="${fur}"/><ellipse cx="50" cy="74" rx="14" ry="11" fill="#fff"/>${eyes}${nose}` };
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${P[kind]}</svg>`;
+}
+const luna = pet('dog', '#d9a066', '#7a4b2a'), miso = pet('cat', '#8b90a8', '#5d6280'), pip = pet('rabbit', '#e8d9c8'), rex = pet('dog', '#5b5f73', '#33374a'), olive = pet('cat', '#f0a75a', '#c9762b');
+const top_ = (step) => `<div class="top"><b>Northside Vets</b><span>${step}</span></div><div class="phone">`, days = '<div class="days"><span>Mon<br>12</span><span class="on">Tue<br>13</span><span>Wed<br>14</span><span>Thu<br>15</span></div>';
+const times = (l, on) => `<div class="times">${l.map((t) => `<span class="${t === on ? 'on' : ''}">${t}</span>`).join('')}</div>`, M = ['8:20', '8:40', '9:00', '9:40', '10:20', '10:40', '11:00', '11:20', '11:40'], A = ['14:00', '14:20', '15:00', '15:40', '16:20', '16:40'];
+const desk = (on, x) => `<div class="desk"><div class="side"><b>Northside Vets</b>${['Today', 'Clients', 'Reminders', 'Prices'].map((t) => `<a class="${t === on ? 'on' : ''}">${t}</a>`).join('')}</div><div class="work">${x}</div></div>`;
+const visit = (p, name, why, more = '', cls = '') => `<div><div class="a ${cls}">${p}<div><b>${name}</b> ${more && v > 1 ? `<i>${more}</i>` : ''}<br>${why}</div></div></div>`, none = '<div></div>';
+const P = {
+  who: () => top_('1 of 4') + `<h1>Who is coming?</h1><div class="pets"><button class="pet on">${luna}<span><h2>Luna</h2><span class="soft">Dog, 6 years</span></span></button><button class="pet">${miso}<span><h2>Miso</h2><span class="soft">Cat, 2 years</span></span></button><button class="pet">${pip}<span><h2>Pip</h2><span class="soft">Rabbit, 1 year</span></span></button><button class="pet add">Another animal</button></div><button class="go">Go on with Luna</button></div>`,
+  why: () => top_('2 of 4') + `<h1>What is wrong with Luna?</h1><div class="why"><button>Vaccination</button><button>Limping, or in pain</button><button>Skin or ears</button><button>Not eating</button><button class="bad">Not breathing well</button><button class="bad">Ate something poisonous</button><button>Something else</button></div></div>`,
+  urgent: () => v === 1 ? top_('3 of 4') + `<h1>When can Luna come?</h1><p class="soft">Not breathing well</p>${days}<h2>Morning</h2>${times(M, '')}<button class="go">Go on</button></div>` : top_('Urgent') + `<h1>Call us now. Don’t wait for an appointment.</h1><p class="call">555 0117</p><p class="soft">Someone answers day and night.</p><button class="go red">Call</button><div class="card">${luna}<p>Keep Luna calm and sitting up on the way. Don’t give her water.</p></div><button class="go no">It is not urgent after all</button></div>`,
+  when: () => top_('3 of 4') + `<h1>When can Luna come?</h1><p class="soft">Vaccination, 20 minutes</p>${days}<h2>Morning</h2>${times(v === 2 ? M.slice(0, 3) : M, '9:00')}${v === 2 ? '<p class="soft" style="margin-top:10px">6 more times</p>' : ''}<div style="height:18px"></div><h2>Afternoon</h2>${times(v === 2 ? A.slice(0, 3) : A, '')}<button class="go">Go on with 9:00</button></div>`,
+  full: () => top_('3 of 4') + `<h1>No times left on Tuesday</h1><p class="soft" style="margin:8px 0 0">The next one is on Wednesday at 8:20.</p><button class="go">Take Wednesday at 8:20</button><button class="go no">Tell me if Tuesday gets free</button></div>`,
+  confirm: () => top_('4 of 4') + `<h1>Is this right?</h1><div class="card">${luna}<div><h2>Luna, vaccination</h2><p>Tuesday 13 January, 9:00</p><p class="soft">Dr. Ines Okafor</p></div></div><table><tr><td>Rabies vaccine</td><td>€48</td></tr><tr><td>Short check</td><td>free</td></tr></table><button class="go">Book it</button><button class="go no">Change something</button></div>`,
+  booked: () => top_('Booked') + `<h1>See you on Tuesday at 9:00</h1><div class="card">${luna}<p>Bring Luna’s blue booklet. If she is afraid of other dogs, wait in your car and send us a message.</p></div><button class="go">Put it in my calendar</button><button class="go no">Cancel the appointment</button></div>`,
+  today: () => desk('Today', `<h1>Tuesday 13 January</h1><p class="soft">11 visits, 2 free times</p><div class="day"><div class="h"></div><div class="h">Dr. Okafor</div><div class="h">Dr. Lindqvist</div><div class="h">Nurse Tam</div>
+    <div class="t">8:20</div>${visit(rex, 'Rex', 'Limping', 'afraid of dogs')}${visit(olive, 'Olive', 'Skin')}${none}<div class="t">9:00</div>${visit(luna, 'Luna', 'Vaccination')}${none}${visit(pip, 'Pip', 'Claws')}<div class="t">9:40</div>${visit(miso, 'Miso', 'Not eating', 'bites')}${visit(rex, 'Bruno', 'Ears')}${visit(olive, 'Fig', 'Weight')}<div class="t">10:20</div>${visit(pip, 'Clover', 'Teeth')}${visit(luna, 'Daisy', 'Not breathing well', '', 'urgent')}${none}<div class="t">11:00</div>${visit(olive, 'Tiger', 'Vaccination', 'afraid of dogs')}${visit(miso, 'Smoke', 'Blood test')}${visit(rex, 'Otto', 'Claws')}</div>`),
+  patient: () => desk('Clients', `<h1>Luna</h1><p class="soft">Dog, 6 years, 24.5 kg. Belongs to Carmen Ruiz.</p><div class="two">${luna}<div><table><tr><th>Day</th><th>What</th><th>Who</th></tr><tr><td>13 January 2026</td><td>Rabies vaccine</td><td>Dr. Okafor</td></tr><tr><td>2 October 2025</td><td>Limping, left front leg</td><td>Dr. Lindqvist</td></tr><tr><td>11 June 2025</td><td>Teeth cleaned</td><td>Dr. Okafor</td></tr></table></div></div>`),
+  // for the review page only: the buttons on one sheet, and one animal alone
+  buttons: () => `<div style="padding:26px 32px;display:grid;grid-template-columns:1fr 1fr;gap:10px 34px;align-items:end"><button class="go">Book it</button><button class="go no">Change something</button><button class="go red">Call</button><div class="why"><button class="bad">Not breathing well</button></div><div class="why"><button>Vaccination</button></div>${times(['8:20', '9:00', '9:40'], '9:00')}</div>`,
+  animal: () => `<div style="display:grid;place-items:center;height:100vh;background:var(--lav)"><div style="width:74vw">${{ luna, miso, pip, rex, olive }[q.get('who')]}</div></div>`,
+};
+document.body.className = `v${v}`; document.body.innerHTML = P[page]();
+</script>
+</body>
+</html>

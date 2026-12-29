@@ -1,0 +1,25 @@
+Red Stool Noodles: my review
+(round 1, page PAGE of 29 December 2026, 21:54)
+
+Decided:
+- D1 → B: At payment, as one field (When do we ask for the phone number?)
+   My comment: and no account at all, please
+
+Please change:
+1. [P-bowl-phone] Pages: One bowl, phone
+   → At 50% from the left, 93% from the top: I had to search for the button. It should always be in sight
+2. [P-ready-phone] Pages: Your number, phone
+   → can it play a sound when my bowl is ready?
+3. [W-add] Words: Button / Add to basket / หยิบใส่รถเข็น
+   → รถเข็น is a cart in a supermarket. ตะกร้า is nicer
+
+Anything else:
+   Nobody can see when the kitchen closes
+
+Looks good, Pages (5 of 8): P-home-phone P-home-desktop P-menu-phone P-menu-desktop P-basket-phone
+
+Looks good, When something goes wrong (2 of 2): S-declined S-closed
+
+Looks good, Words (6 of 7): W-choose W-pay W-counter W-sold W-no W-ready
+
+Not answered yet, so not a yes: D2 P-pay-phone

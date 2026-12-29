@@ -1,0 +1,46 @@
+{
+ "out": "shots",
+ "sizes": {
+  "phone": [
+   390,
+   844
+  ]
+ },
+ "pages": [
+  {
+   "id": "map",
+   "url": "../app/index.html?step=map",
+   "wait": 100
+  },
+  {
+   "id": "scan",
+   "url": "../app/index.html?step=scan",
+   "wait": 100
+  },
+  {
+   "id": "pay",
+   "url": "../app/index.html?step=pay",
+   "wait": 100
+  },
+  {
+   "id": "declined",
+   "url": "../app/index.html?step=declined",
+   "wait": 100
+  },
+  {
+   "id": "ride",
+   "url": "../app/index.html?step=ride",
+   "wait": 100
+  },
+  {
+   "id": "zone",
+   "url": "../app/index.html?step=zone",
+   "wait": 100
+  },
+  {
+   "id": "done",
+   "url": "../app/index.html?step=done",
+   "wait": 100
+  }
+ ]
+}

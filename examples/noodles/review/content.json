@@ -1,0 +1,456 @@
+{
+ "project": "Red Stool Noodles",
+ "id": "example-noodles",
+ "lang2": "th",
+ "theme": {
+  "accent": "#c22534",
+  "mode": "light"
+ },
+ "parts": [
+  {
+   "id": "decide",
+   "name": "Decide",
+   "group": "Your turn",
+   "say": "Questions only you can answer.",
+   "items": [
+    {
+     "id": "D2",
+     "name": "Where does the bowl go on a computer?",
+     "text": "The phone looks the same either way.",
+     "options": {
+      "A": {
+       "text": "At the side, large and cut off",
+       "pic": "shots/desktop/home-side.png"
+      },
+      "B": {
+       "text": "Below, with the words in the middle",
+       "pic": "shots/desktop/home-middle.png"
+      }
+     },
+     "advice": "A",
+     "why": "The headline can be larger, and the egg stays in the picture."
+    },
+    {
+     "id": "D3",
+     "name": "What happens when a bowl sells out while it is in a basket?",
+     "text": "Now: nothing. The person pays for a bowl that does not exist.",
+     "options": {
+      "A": "Say so in the basket and offer the nearest bowl",
+      "B": "Keep one bowl for each open basket, for 10 minutes"
+     },
+     "advice": "A",
+     "why": "With B, a full basket that nobody pays for blocks the kitchen at its busiest hour."
+    }
+   ]
+  },
+  {
+   "id": "pages",
+   "name": "Pages",
+   "group": "Your turn",
+   "say": "Every page. Tick what is good, comment on the rest.",
+   "layout": "grid",
+   "items": [
+    {
+     "id": "P-home-phone",
+     "name": "Home, phone",
+     "text": "The first thing people see.",
+     "tick": true,
+     "pics": [
+      "shots/phone/home.png"
+     ],
+     "tags": [
+      "phone"
+     ]
+    },
+    {
+     "id": "P-home-desktop",
+     "name": "Home, computer",
+     "text": "The first thing people see.",
+     "tick": true,
+     "pics": [
+      "shots/desktop/home.png"
+     ],
+     "tags": [
+      "desktop"
+     ]
+    },
+    {
+     "id": "P-menu-phone",
+     "name": "Menu, phone",
+     "text": "Six bowls. One is sold out.",
+     "tick": true,
+     "pics": [
+      "shots/phone/menu.png"
+     ],
+     "tags": [
+      "phone"
+     ]
+    },
+    {
+     "id": "P-menu-desktop",
+     "name": "Menu, computer",
+     "text": "Six bowls. One is sold out.",
+     "tick": true,
+     "pics": [
+      "shots/desktop/menu.png"
+     ],
+     "tags": [
+      "desktop"
+     ]
+    },
+    {
+     "id": "P-bowl-phone",
+     "name": "One bowl, phone",
+     "text": "Noodles, how hot, and what else goes in.",
+     "tick": true,
+     "pics": [
+      "shots/phone/bowl.png"
+     ],
+     "tags": [
+      "phone"
+     ]
+    },
+    {
+     "id": "P-basket-phone",
+     "name": "Basket, phone",
+     "text": "Two bowls and the time to pick them up.",
+     "tick": true,
+     "pics": [
+      "shots/phone/basket.png"
+     ],
+     "tags": [
+      "phone"
+     ]
+    },
+    {
+     "id": "P-pay-phone",
+     "name": "Payment, phone",
+     "text": "The last step before cooking starts.",
+     "tick": true,
+     "pics": [
+      "shots/phone/pay.png"
+     ],
+     "tags": [
+      "phone"
+     ]
+    },
+    {
+     "id": "P-ready-phone",
+     "name": "Your number, phone",
+     "text": "What people show at the counter.",
+     "tick": true,
+     "pics": [
+      "shots/phone/ready.png"
+     ],
+     "tags": [
+      "phone"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "states",
+   "name": "When something goes wrong",
+   "group": "Your turn",
+   "say": "Pages that nobody hopes to see.",
+   "layout": "grid",
+   "items": [
+    {
+     "id": "S-declined",
+     "name": "Card declined",
+     "text": "Nothing was paid, and the bowls are kept.",
+     "tick": true,
+     "pics": [
+      "shots/phone/declined.png"
+     ]
+    },
+    {
+     "id": "S-closed",
+     "name": "Kitchen closed",
+     "text": "Before 18:00 and after 3:00.",
+     "tick": true,
+     "pics": [
+      "shots/phone/closed.png"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "words",
+   "name": "Words",
+   "group": "Your turn",
+   "say": "I wrote the Thai myself, so please read it.",
+   "cols": [
+    "Where",
+    "English",
+    "ไทย"
+   ],
+   "colLangs": [
+    "en",
+    "en",
+    "th"
+   ],
+   "items": [
+    {
+     "id": "W-choose",
+     "cells": [
+      "Button",
+      "Choose a bowl",
+      "เลือกก๋วยเตี๋ยว"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-add",
+     "cells": [
+      "Button",
+      "Add to basket",
+      "ใส่ตะกร้า"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-pay",
+     "cells": [
+      "Button",
+      "Go to payment",
+      "ไปชำระเงิน"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-counter",
+     "cells": [
+      "Button",
+      "Pay at the counter",
+      "จ่ายที่ร้าน"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-sold",
+     "cells": [
+      "Text",
+      "Sold out",
+      "หมดแล้ว"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-no",
+     "cells": [
+      "Text",
+      "The bank said no to this card",
+      "ธนาคารไม่อนุมัติบัตรนี้"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-ready",
+     "cells": [
+      "Text",
+      "Show this number at the counter",
+      "แสดงหมายเลขนี้ที่เคาน์เตอร์"
+     ],
+     "tick": true
+    },
+    {
+     "id": "W-closes",
+     "cells": [
+      "Text",
+      "Kitchen closes at 3:00",
+      "ครัวปิดตี 3"
+     ],
+     "tick": true
+    }
+   ]
+  },
+  {
+   "id": "flow",
+   "name": "From hungry to eating",
+   "group": "To look up",
+   "say": "The whole way, with the ways back.",
+   "flow": true,
+   "items": [
+    {
+     "id": "F-home",
+     "name": "Open the page",
+     "text": "No account is needed to look.",
+     "kind": "start",
+     "next": [
+      {
+       "to": "F-menu",
+       "label": ""
+      },
+      {
+       "to": "F-closed",
+       "label": "Kitchen closed"
+      }
+     ],
+     "pics": [
+      "shots/phone/home.png"
+     ]
+    },
+    {
+     "id": "F-menu",
+     "name": "Choose a bowl",
+     "text": "Sold out bowls stay in the list, in gray.",
+     "kind": "step",
+     "next": [
+      {
+       "to": "F-bowl",
+       "label": ""
+      }
+     ],
+     "pics": [
+      "shots/phone/menu.png"
+     ]
+    },
+    {
+     "id": "F-bowl",
+     "name": "Make it yours",
+     "text": "Noodles, how hot, and more.",
+     "kind": "step",
+     "next": [
+      {
+       "to": "F-basket",
+       "label": ""
+      }
+     ],
+     "pics": [
+      "shots/phone/bowl.png"
+     ]
+    },
+    {
+     "id": "F-basket",
+     "name": "Check the basket",
+     "text": "Shows when the bowls are ready.",
+     "kind": "step",
+     "next": [
+      {
+       "to": "F-pay",
+       "label": "Go on"
+      },
+      {
+       "to": "F-menu",
+       "label": "Another bowl"
+      }
+     ],
+     "pics": [
+      "shots/phone/basket.png"
+     ]
+    },
+    {
+     "id": "F-pay",
+     "name": "Pay",
+     "text": "Card, or money at the counter.",
+     "kind": "step",
+     "next": [
+      {
+       "to": "F-ready",
+       "label": "Paid"
+      },
+      {
+       "to": "F-declined",
+       "label": "Declined"
+      }
+     ],
+     "pics": [
+      "shots/phone/pay.png"
+     ]
+    },
+    {
+     "id": "F-ready",
+     "name": "Show the number",
+     "text": "47, and the time.",
+     "kind": "end",
+     "next": [],
+     "pics": [
+      "shots/phone/ready.png"
+     ]
+    },
+    {
+     "id": "F-declined",
+     "name": "Card declined",
+     "text": "The bowls are kept until 1:20.",
+     "kind": "step",
+     "next": [
+      {
+       "to": "F-pay",
+       "label": "Try again"
+      },
+      {
+       "to": "F-ready",
+       "label": "Pay at counter"
+      }
+     ],
+     "pics": [
+      "shots/phone/declined.png"
+     ]
+    },
+    {
+     "id": "F-closed",
+     "name": "Kitchen closed",
+     "text": "Order now for the evening.",
+     "kind": "step",
+     "next": [
+      {
+       "to": "F-menu",
+       "label": "For tonight"
+      }
+     ],
+     "pics": [
+      "shots/phone/closed.png"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "numbers",
+   "name": "Numbers",
+   "group": "To look up",
+   "say": "Every rule with a number.",
+   "cols": [
+    "Rule",
+    "Now"
+   ],
+   "items": [
+    {
+     "id": "N-open",
+     "cells": [
+      "Open",
+      "18:00 to 3:00"
+     ]
+    },
+    {
+     "id": "N-last",
+     "cells": [
+      "Last order",
+      "2:40"
+     ]
+    },
+    {
+     "id": "N-wait",
+     "cells": [
+      "Time until a bowl is ready",
+      "12 minutes"
+     ]
+    },
+    {
+     "id": "N-most",
+     "cells": [
+      "Most bowls in one order",
+      "8"
+     ]
+    },
+    {
+     "id": "N-keep",
+     "cells": [
+      "How long a basket is kept after a declined card",
+      "7 minutes"
+     ]
+    }
+   ]
+  }
+ ]
+}

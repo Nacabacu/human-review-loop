@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: compare-old-and-new-site
+expected_outcome: |
+  A review page with before and after of every page at two sizes, the booking error, the open question about the phone number, and the changes that a person should notice.
+context:
+  scaffold_script: place-files.sh

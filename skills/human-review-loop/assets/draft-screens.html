@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- Simple screens for a flow that is not built yet. Copy this file into the project, fill SCREENS, and photograph each with ?s=<id>.
+     A screen is a list: a text beginning with "# " is the title, "[ ] " a field, "( ) " a choice, "(x) " the chosen one, "> " the main button, ">> " a second button, "! " a warning, "- " a line in a list, "~ " a picture. Anything else is text. -->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Draft screens</title>
+<style>
+:root{--main:#3457d5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:56px 24px 28px;display:flex;flex-direction:column;gap:14px;font:18px/1.4 system-ui,sans-serif;color:#1d1f25;background:#fff}
+h1{font-size:28px;line-height:1.2;margin:0;text-wrap:balance}p{margin:0}
+.field{border:1.5px solid #b9bcc6;border-radius:10px;padding:13px 14px;color:#6a6e7a}.choice{border:1.5px solid #b9bcc6;border-radius:10px;padding:13px 14px}.chosen{border-color:var(--main);box-shadow:inset 0 0 0 1px var(--main);font-weight:600}
+.warn{background:#fdeee9;color:#93301a;border-radius:10px;padding:12px 14px}.line{border-bottom:1px solid #dfe0e5;padding:4px 0 12px}.pic{flex:1;min-height:120px;border-radius:12px;background:#e9ebf1;display:grid;place-items:center;color:#6a6e7a;text-align:center;padding:12px}
+.button{padding:15px;border-radius:10px;background:var(--main);color:#fff;font-weight:600;text-align:center}.second{background:none;color:var(--main);box-shadow:inset 0 0 0 1.5px var(--main)}.push{margin-top:auto}
+</style><body><script>
+const SCREENS = {
+  start: ['# Dinner for the week', 'Pick three dishes. We bring what you need to cook them.', '~ Photo of a dish', '> Choose a plan', '>> I have an account'],
+  declined: ['# Your bank said no', '! Nothing was charged.', '[ ] Card number', '> Try this card'],
+};
+const kinds = [['# ', 'h1', ''], ['[ ] ', 'div', 'field'], ['( ) ', 'div', 'choice'], ['(x) ', 'div', 'choice chosen'], ['>> ', 'div', 'button second'], ['> ', 'div', 'button'], ['! ', 'div', 'warn'], ['- ', 'div', 'line'], ['~ ', 'div', 'pic'], ['', 'p', '']];
+let pushed = false;
+for (const t of SCREENS[new URLSearchParams(location.search).get('s')] || ['# There is no such screen']) {
+  const [mark, tag, name] = kinds.find(([m]) => t.startsWith(m)), e = document.createElement(tag);
+  e.className = name; e.textContent = t.slice(mark.length); if (name.startsWith('button') && !pushed) { e.classList.add('push'); pushed = true; } document.body.append(e);
+}
+</script></body></html>

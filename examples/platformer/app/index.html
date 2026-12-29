@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puffin Post</title>
+<!-- Play: ?level=1 to 6, arrow keys and space. For pictures: &still=1, &stuck=x,y or ?show=puffin (or letter, mailbox, lighthouse, cliff). &v=1 is the game before the first review -->
+<style>html,body{margin:0;height:100%;background:#12344a;display:grid;place-items:center}canvas{display:block;max-width:100%}</style>
+</head>
+<body>
+<canvas id="c" aria-label="Puffin Post"></canvas>
+<script src="game.js"></script>
+<script>
+const { T, ROWS, W, H, RULES, SKY, level, top: up, floor, step, start, goal } = Post, q = new URLSearchParams(location.search), v = +(q.get('v') || 2), r = RULES[v], c = document.getElementById('c'), g = c.getContext('2d');
+const put = (d, color, line = 0) => { const p = new Path2D(d); if (line) { g.strokeStyle = color; g.lineWidth = line; g.lineCap = g.lineJoin = 'round'; g.stroke(p); } else { g.fillStyle = color; g.fill(p); } };
+const at = (x, y, s, f) => { g.save(); g.translate(x, y); g.scale(s, Math.abs(s)); f(); g.restore(); };
+// All animals stand on 0, 0 and are about 100 high
+const A = {
+  puffin() { put('M-14 -6h-16M14 -6h16', '#f2762e', 9); put('M0 -92c30 0 38 28 36 52s-14 38 -36 38s-34 -14 -36 -38s6 -52 36 -52z', '#1f2430'); put('M4 -54c20 0 26 12 26 24s-10 26 -26 26s-22 -12 -22 -26s6 -24 22 -24z', '#fff'); put('M10 -84c16 0 22 12 22 22s-8 16 -20 16s-18 -8 -18 -18s4 -20 16 -20z', '#fff'); put('M26 -78q26 2 28 20q-14 10 -30 6z', '#f2762e'); put('M34 -77l-3 24', '#ffd45c', 5); put('M8 -70l8 -4l6 6', '#1f2430', 3); put('M14 -66a4 4 0 1 0 .1 0z', '#1f2430'); put('M-34 -62L14 -24', '#7a3b22', 5); put('M-34 -34h30v24h-30z', '#c43b3b'); put('M-34 -34l15 12l15 -12', '#fff', 3); },
+  gull() { put('M-8 -8v8M8 -8v8', '#f0a52e', 6); put('M-52 -40q20 -22 52 -22q34 0 36 26q-2 26 -40 28q-32 0 -48 -32z', '#f7f7f2'); put('M-56 -46q34 -16 60 2q-10 22 -34 20q-20 -4 -26 -22z', '#8696a8'); put('M22 -88c18 0 24 12 24 24s-10 22 -24 22s-24 -8 -24 -22s8 -24 24 -24z', '#f7f7f2');
+    if (v === 1) { put('M44 -70q20 0 26 8q-12 8 -28 4z', '#f0a52e'); put('M28 -70a4 4 0 1 0 .1 0z', '#1f2430'); put('M22 -54q8 8 16 2', '#1f2430', 3); } else { put('M42 -76q28 -6 34 6l-32 4zM44 -62l24 4q-10 10 -26 6z', '#e0571f'); put('M29 -72a6 6 0 1 0 .1 0z', '#ffd93b'); put('M31 -69a3 3 0 1 0 .1 0z', '#1f2430'); put('M14 -82l24 10', '#1f2430', 6); put('M-60 -22l-14 -10M-58 -14l-18 0', '#f7f7f2', 5); at(76, -58, .7, () => { put('M0 -8h36v24h-36z', '#fff'); put('M0 -8l18 13l18 -13', '#c43b3b', 3); }); } },
+  crab() { for (const s of [1, -1]) at(0, 0, 1, () => { put(`M${s * 26} -18l${s * 22} 16M${s * 20} -12l${s * 14} 12`, '#d5452f', 6); put(`M${s * 30} -32q${s * 24} -6 ${s * 20} -26`, '#d5452f', 8); put(`M${s * 50} -54q${s * -18} -10 ${s * -6} -30l${s * 8} 12l${s * 10} -10q${s * 12} 18 ${s * -12} 28z`, '#ee6a4c'); put(`M${s * 11} -46v-14`, '#d5452f', 5); put(`M${s * 11} -72a8 8 0 1 0 .1 0z`, '#fff'); put(`M${s * 11} -67a3.5 3.5 0 1 0 .1 0z`, '#1f2430'); }); put('M-42 -28q6 -26 42 -26t42 26q-8 24 -42 24t-42 -24z', '#ee6a4c'); put('M-12 -22q12 8 24 0', '#7c2014', 4); },
+  jelly() { for (const [n, x] of [-26, -9, 9, 26].entries()) put(`M${x} -40q${n % 2 ? 10 : -10} 12 0 22t0 16`, '#e79ac8', 6); put('M-42 -38q0 -52 42 -52t42 52q-10 8 -21 0q-10 8 -21 0q-10 8 -21 0q-11 8 -21 0z', '#d569ac'); put('M-24 -62q4 -14 16 -17', '#f7cfe6', 6); put('M-12 -56a4 4 0 1 0 .1 0zM12 -56a4 4 0 1 0 .1 0z', '#4a1838'); put('M-6 -44q6 5 12 0', '#4a1838', 3); },
+  seal() { put('M-62 -4q-8 -34 34 -46q10 -40 40 -36q30 4 26 38q-2 30 -24 44z', '#7b8794'); put('M-62 -6l-20 -16l2 20zM10 -4l30 0l-10 -18z', '#5f6a77'); put('M22 -58q14 -6 24 2q-2 12 -14 12t-10 -14z', '#c5ced6'); put('M32 -60h8l-4 5z', '#1f2430'); put('M12 -68q5 4 10 0M36 -72q5 4 9 1', '#1f2430', 3); put('M24 -50l-16 -2M24 -46l-14 4M44 -48l14 0', '#1f2430', 2); },
+};
+const things = {
+  letter: () => at(240, 240, 7, () => letter(0, 0)), mailbox: () => at(232, 400, 4.6, mailbox), lighthouse: () => at(240, 440, 1.9, lighthouse),
+  cliff: () => ['day', 'dawn', 'night'].forEach((k, n) => at(40 + n * 140, 190, 1.9, () => { const [, , , grass, rock] = SKY[k]; block(0, 0, 64, 150, grass, rock); })),
+};
+const mailbox = () => { put('M0 0v-34', '#5a4636', 6); put('M-16 -34v-14q0 -14 16 -14t16 14v14z', '#c43b3b'); put('M-9 -46h18', '#fff', 4); put('M18 -44v-16h8', '#ffd45c', 4); };
+const lighthouse = () => { put('M-24 0l6 -150h36l6 150z', '#fff'); put('M-22 -40h44l-2 -34h-40zM-19 -106h38l-1 -30h-36z', '#c43b3b'); put('M-22 -150h44v-8h-44zM-14 -158h28v-26h-28z', '#1f2430'); put('M-9 -178h18v16h-18z', '#ffd45c'); put('M-20 -184h40l-20 -18z', '#c43b3b'); };
+const block = (x, y, n, deep, grass, rock) => { put(`M${x} ${y + 6}h${n}V${y + deep}h${-n}z`, rock); g.globalAlpha = .16; for (let k = 0; k < n / T; k++) put(`M${x + k * T + 8} ${y + 26 + ((k * 37 + x) % 40)}h14`, '#fff', 4); g.globalAlpha = 1; put(`M${x - 3} ${y + 11}v-7q0 -6 6 -6h${n - 6}q6 0 6 6v7${'q-4 7 -8 0'.repeat(Math.round((n + 6) / 8))}z`, grass); };
+const letter = (x, y) => at(x, y, 1, () => { put('M-13 -9h26v18h-26z', '#fff'); put('M-13 -9l13 10l13 -10', '#c43b3b', 2.5); });
+function world(l, s, look) {
+  const [a, b, sea, grass, rock, sun] = SKY[look || l.sky], w = l.land.length * T, h = ROWS * T, G = g.createLinearGradient(0, 0, 0, h); G.addColorStop(0, a); G.addColorStop(.8, b); g.fillStyle = G; g.fillRect(0, 0, w, h);
+  put(`M${w * .76} 50a38 38 0 1 0 .1 0z`, sun); if (l.sky === 'night' && look !== 'storm') for (let n = 0; n < 46; n++) put(`M${(n * 197) % w} ${(n * 83) % 230}h.1`, '#fff', n % 3 + 1); if (look === 'storm') for (let n = 0; n < 90; n++) put(`M${(n * 211) % w} ${(n * 97) % 420}l-7 20`, 'rgba(255,255,255,.35)', 2);
+  g.globalAlpha = .28; for (const [x, y, k] of [[140, 420, 1.3], [520, 430, 1], [900, 425, 1.5], [1210, 432, 1]]) put(`M${x - 130 * k} ${y}q${50 * k} ${-90 * k} ${100 * k} ${-70 * k}t${130 * k} ${70 * k}z`, rock); g.globalAlpha = 1;
+  put(`M0 ${h - 38}${'q16 -9 32 0t32 0'.repeat(w / 64 + 1)}V${h}H0z`, sea); g.globalAlpha = .4; put(`M0 ${h - 18}${'q16 -7 32 0t32 0'.repeat(w / 64 + 1)}`, '#fff', 2); g.globalAlpha = 1;
+  for (let x = 0; x < l.land.length;) { let n = x; while (l.land[n] === l.land[x]) n++; if (+l.land[x]) block(x * T, up(+l.land[x]), (n - x) * T, 480, grass, rock); x = n; } for (const [x, y, n] of l.over) block(x * T, up(y), n * T, 26, grass, rock);
+  if (l.id === 6) at(w - 150, up(7), 1, lighthouse);
+  for (const x of s.left) letter(x * T + 16, up(high(l, x)) - 58); for (const k of s.crabs) at(k, up(floor(l, k)), .42, A.crab); if (l.id > 2) at(l.id * 137 % 900 + 200, 120, .55, A.gull); if (l.id === 3 || l.id === 5) at(l.id === 3 ? 400 : 1000, h - 12, .5, A.jelly);
+  at(goal(l) + 4, up(floor(l, goal(l))), 1, mailbox);
+  at(s.p.x, s.p.y + 2, s.dir * .5, A.puffin);
+}
+const high = (l, x) => Math.max(+l.land[x], ...l.over.filter(([a, , n]) => x >= a && x < a + n).map(([, y]) => y));
+if (q.get('show')) { c.width = c.height = 480; g.fillStyle = '#cfe8ea'; g.fillRect(0, 0, 480, 480); if (things[q.get('show')]) things[q.get('show')](); else { put('M90 400q150 -34 300 0q-150 34 -300 0z', '#a5cfd3'); at({ seal: 250, gull: 214 }[q.get('show')] || 236, 404, q.get('show') === 'gull' ? 2.1 : 3.1, A[q.get('show')]); } }
+else {
+  const l = level(+(q.get('level') || 1), v), s = { p: start(l), dir: 1, left: [...l.letters], crabs: l.crabs.map((x) => x * T + 16) }; let safe = start(l), t = 0, won = false; c.width = l.land.length * T; c.height = ROWS * T; const key = {};
+  if (q.get('stuck')) { const [x, y] = q.get('stuck').split(',').map(Number); s.p = { x, y }; }
+  const say = (words, x, y) => { g.font = '700 21px "Avenir Next", system-ui, sans-serif'; const n = g.measureText(words).width + 32; g.fillStyle = '#c62f2f'; g.beginPath(); g.roundRect(x - n / 2, y - 52, n, 42, 12); g.fill(); put(`M${x - 9} ${y - 12}h18l-9 12z`, '#c62f2f'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(words, x, y - 24); };
+  world(l, s, q.get('look')); if (q.get('stuck')) say('Nobody gets past here', s.p.x + 10, s.p.y - 58);
+  if (!q.get('still')) {
+    for (const e of ['keydown', 'keyup']) addEventListener(e, (x) => { key[x.key] = e === 'keydown'; if (/Arrow| /.test(x.key)) x.preventDefault(); });
+    setInterval(() => {
+      const d = (key.ArrowRight ? 1 : 0) - (key.ArrowLeft ? 1 : 0); if (d) s.dir = d; if (!won) s.p = step(l, r, s.p, d, key[' '] || key.ArrowUp); t++; s.crabs = l.crabs.map((x) => x * T + 16 + Math.sin(t / 50) * 26);
+      s.left = s.left.filter((x) => { const got = Math.abs(x * T + 16 - s.p.x) < 24 && Math.abs(up(high(l, x)) - 58 - (s.p.y - 24)) < 48; if (got && r.back === 'letter') safe = { x: x * T + 16, y: up(high(l, x)), vy: 0, ground: true }; return !got; });
+      if (s.p.y > ROWS * T || s.crabs.some((k) => Math.abs(k - s.p.x) < 24 && Math.abs(up(floor(l, k)) - s.p.y) < 20)) s.p = { ...safe }; if (s.p.x >= goal(l) - 20 && !s.left.length) won = true; world(l, s); if (won) say('Delivered!', s.p.x - 40, s.p.y - 58);
+    }, 1000 / 60);
+  }
+}
+</script>
+</body>
+</html>

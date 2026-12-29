@@ -1,0 +1,31 @@
+.DS_Store
+__pycache__/
+examples/*/review/human-review.html
+examples/*/review/shots/
+skills/human-review-loop/evals/results/
+dist/
+examples/*/review/shown.json
+# made again by examples/noodles/make.sh
+examples/noodles/review/first-page.html
+examples/noodles/review/rounds/
+examples/noodles/review/kept/
+examples/noodles/review/approved.json
+examples/noodles/review/used-numbers.json
+# notes for ourselves
+research_notes/
+reports/
+# made again by examples/platformer/make.sh and examples/clinic/make.sh
+examples/*/review/page-*.html
+examples/platformer/review/sound/
+examples/platformer/review/answer-*.txt
+examples/clinic/review/answer-*.txt
+examples/clinic/review/shots-*.json
+examples/platformer/review/rounds/
+examples/platformer/review/kept/
+examples/platformer/review/approved.json
+examples/platformer/review/used-numbers.json
+examples/clinic/review/rounds/
+examples/clinic/review/kept/
+examples/clinic/review/approved.json
+examples/clinic/review/used-numbers.json
+examples/platformer/review/shots-*.json

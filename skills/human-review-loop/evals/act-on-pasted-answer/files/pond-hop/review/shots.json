@@ -1,0 +1,23 @@
+{
+ "out": "shots",
+ "sizes": {
+  "screen": [
+   1280,
+   720
+  ]
+ },
+ "pages": [
+  {
+   "id": "level-1",
+   "url": "../app/index.html?level=1"
+  },
+  {
+   "id": "level-2",
+   "url": "../app/index.html?level=2"
+  },
+  {
+   "id": "level-3",
+   "url": "../app/index.html?level=3"
+  }
+ ]
+}

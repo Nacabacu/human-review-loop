@@ -1,0 +1,202 @@
+{
+ "project": "City Bikes",
+ "id": "example-flow",
+ "theme": {
+  "accent": "#1769aa"
+ },
+ "parts": [
+  {
+   "id": "decide",
+   "name": "Decide",
+   "group": "Your turn",
+   "say": "Two choices that change the flow.",
+   "items": [
+    {
+     "id": "D1",
+     "name": "When do we ask for the card?",
+     "options": {
+      "A": "After the scan, before the first ride",
+      "B": "When the app is opened the first time",
+      "C": "After the first ride"
+     },
+     "advice": "A",
+     "why": "The person already stands at a bike and knows why. With C, unpaid rides are likely."
+    },
+    {
+     "id": "D2",
+     "name": "What happens if someone leaves the bike outside a parking place?",
+     "text": "The flow has no way out of this step today: the ride can’t end there.",
+     "options": {
+      "A": "They can end it for a $5 fee",
+      "B": "The ride goes on until the bike is parked"
+     },
+     "advice": "A",
+     "why": "A dead phone or an emergency must not cost a whole night."
+    }
+   ]
+  },
+  {
+   "id": "flow",
+   "name": "The flow",
+   "group": "The design",
+   "say": "From opening the app to the receipt. Press a step to read it. Comment on any step.",
+   "flow": true,
+   "items": [
+    {
+     "id": "F-map",
+     "name": "Bikes near you",
+     "text": "The app opens here. No account is needed to look.",
+     "kind": "start",
+     "pics": [
+      "shots/phone/map.png"
+     ],
+     "next": [
+      {
+       "to": "F-scan",
+       "label": "Scan a bike"
+      }
+     ]
+    },
+    {
+     "id": "F-scan",
+     "name": "Scan the code",
+     "text": "The camera asks for permission only now.",
+     "kind": "step",
+     "pics": [
+      "shots/phone/scan.png"
+     ],
+     "next": [
+      {
+       "to": "F-known",
+       "label": "Code found"
+      }
+     ]
+    },
+    {
+     "id": "F-known",
+     "name": "Has this person paid before?",
+     "text": "",
+     "kind": "choice",
+     "next": [
+      {
+       "to": "F-pay",
+       "label": "No"
+      },
+      {
+       "to": "F-ride",
+       "label": "Yes"
+      }
+     ]
+    },
+    {
+     "id": "F-pay",
+     "name": "Add a card",
+     "text": "One screen. The price is shown before the card.",
+     "kind": "step",
+     "pics": [
+      "shots/phone/pay.png"
+     ],
+     "next": [
+      {
+       "to": "F-ride",
+       "label": "Accepted"
+      },
+      {
+       "to": "F-declined",
+       "label": "Declined"
+      }
+     ]
+    },
+    {
+     "id": "F-declined",
+     "name": "The bank said no",
+     "text": "Says that nothing was charged.",
+     "kind": "step",
+     "pics": [
+      "shots/phone/declined.png"
+     ],
+     "next": [
+      {
+       "to": "F-pay",
+       "label": "Another card"
+      }
+     ]
+    },
+    {
+     "id": "F-ride",
+     "name": "Riding",
+     "text": "Time and price, and one button.",
+     "kind": "step",
+     "pics": [
+      "shots/phone/ride.png"
+     ],
+     "next": [
+      {
+       "to": "F-where",
+       "label": "End ride"
+      }
+     ]
+    },
+    {
+     "id": "F-where",
+     "name": "In a parking place?",
+     "text": "",
+     "kind": "choice",
+     "next": [
+      {
+       "to": "F-done",
+       "label": "Yes"
+      },
+      {
+       "to": "F-zone",
+       "label": "No"
+      }
+     ]
+    },
+    {
+     "id": "F-zone",
+     "name": "Not a parking place",
+     "text": "Shows the nearest one. The clock stops while the person walks there.",
+     "kind": "step",
+     "pics": [
+      "shots/phone/zone.png"
+     ],
+     "next": [
+      {
+       "to": "F-where",
+       "label": "Try again"
+      }
+     ]
+    },
+    {
+     "id": "F-done",
+     "name": "Thank you",
+     "text": "The receipt goes to the mail address of the card.",
+     "kind": "end",
+     "pics": [
+      "shots/phone/done.png"
+     ],
+     "next": []
+    }
+   ]
+  },
+  {
+   "id": "gaps",
+   "name": "Not designed yet",
+   "group": "The design",
+   "say": "Known gaps. Comment if one of them can’t wait.",
+   "items": [
+    {
+     "id": "G1",
+     "name": "The camera is not allowed",
+     "text": "Typing the number is the way out. That screen does not exist yet."
+    },
+    {
+     "id": "G2",
+     "name": "No connection when the ride ends",
+     "text": "Undecided whether the lock or the phone ends the ride."
+    }
+   ]
+  }
+ ]
+}

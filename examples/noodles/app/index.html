@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Red Stool Noodles</title>
+<!-- An invented noodle bar. ?page=home|menu|bowl|basket|pay|declined|ready|closed, ?v=1 is the first version and ?v=2 the one after the first review -->
+<style>
+:root{--mint:#cfe9dd;--mint-deep:#a9d5c3;--ink:#12333a;--teal:#0d5c63;--red:#d92b3a;--noodle:#f7c843;--white:#fbfffd;
+  --sign:"Futura","Avenir Next Condensed","Trebuchet MS",sans-serif;--text:"Avenir Next","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mint);color:var(--ink);font:17px/1.45 var(--text);min-height:100vh}
+h1,h2{font-family:var(--sign);font-weight:800;font-stretch:condensed;line-height:1;margin:0;letter-spacing:-.01em}
+h1{font-size:44px}h2{font-size:23px;line-height:1.1}p{margin:0}
+button{font:700 17px var(--text);color:inherit;border:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:var(--red);color:var(--white)}
+header b{font:800 23px var(--sign)}header span{font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 40px}
+.big{display:block;width:100%;min-height:56px;border-radius:14px;background:var(--red);color:var(--white);text-align:center;padding:0 20px}
+.quiet{display:block;width:100%;min-height:52px;border-radius:14px;background:none;border:2px solid var(--ink);margin-top:12px}
+.soft{color:#3f646a}
+/* home */
+.home{position:relative;overflow:hidden;min-height:calc(100vh - 58px);display:flex;flex-direction:column}
+.home .words{position:relative;z-index:1;padding:36px 20px 0;max-width:560px}
+.home h1{font-size:68px;max-width:7.2em}.home .words p{margin:16px 0 24px;font-size:19px;max-width:30ch}
+.home .words .big{max-width:300px}
+.home svg{position:absolute;width:660px;right:-190px;bottom:-250px}
+.strip{padding:12px 20px;background:var(--noodle);font-weight:700}
+.middle .words{margin:0 auto;text-align:center;padding-top:28px}.middle .words p{margin-inline:auto}.middle .words .big{margin:0 auto}.middle svg{right:auto;left:50%;transform:translateX(-50%);bottom:-330px}
+/* menu */
+.dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:4px 32px;margin-top:18px}
+.dish{display:grid;grid-template-columns:92px 1fr 52px;gap:16px;align-items:center;padding:12px 0;border-bottom:2px solid var(--mint-deep)}
+.dish svg{width:92px;display:block}.dish p{font-size:16px}.dish b{font-size:17px}
+.plus{width:52px;height:52px;border-radius:50%;background:var(--teal);color:var(--white);font-size:26px;line-height:1}
+.out svg{filter:grayscale(1);opacity:.45}.out .plus{background:none;color:var(--ink);font-size:15px;width:52px}
+/* bowl */
+.bowl{display:block;width:260px;margin:0 auto 6px}
+fieldset{border:0;padding:0;margin:22px 0 0}legend{font:800 19px var(--sign);padding:0;margin-bottom:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row span{padding:11px 16px;border-radius:12px;background:var(--white);font-weight:600}
+.row .on{background:var(--ink);color:var(--white)}
+.line{display:flex;justify-content:space-between;padding:13px 0;border-bottom:2px solid var(--mint-deep)}
+.v1 .bar{margin-top:26px}
+/* the change of round 2: the button always stays in sight. It was meant for the bowl only */
+.v2 .bar{position:fixed;inset:auto 0 0;padding:14px 20px 22px;background:var(--mint);box-shadow:0 -2px 0 var(--mint-deep)}
+.v2 .bar .big{max-width:560px;margin:0 auto}.v2.bowlpage main{padding-bottom:130px}
+/* basket and paying */
+.item{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;padding:14px 0;border-bottom:2px solid var(--mint-deep)}.item svg{width:72px;display:block}
+label{display:block;font-weight:700;margin-top:18px}
+.in{display:block;width:100%;margin-top:6px;padding:15px;border-radius:12px;background:var(--white);border:2px solid var(--mint-deep);font:600 17px var(--text);color:var(--ink)}
+.total{display:flex;justify-content:space-between;font:800 25px var(--sign);margin:22px 0}
+.wrong{background:var(--white);border:3px solid var(--red);border-radius:14px;padding:16px;margin-bottom:8px}
+.number{font:800 190px/0.9 var(--sign);color:var(--red);margin:10px 0 8px}
+.narrow{max-width:560px}
+@media(min-width:800px){.home h1{font-size:116px;max-width:5.2em}.home .words{padding:64px 0 0 64px;max-width:760px}.home .words p{font-size:23px}.home svg{width:900px;right:-270px;bottom:-300px}.middle .words{padding:36px 0 0}.home.middle .words{max-width:none}.middle h1{max-width:none;font-size:92px}.home.middle svg{right:auto;bottom:-560px}main{padding-top:40px}h1{font-size:64px}}
+</style>
+</head>
+<body>
+<script>
+const q = new URLSearchParams(location.search), page = q.get('page') || 'home', v = q.get('v') === '1' ? 1 : 2, look = q.get('look');
+// a bowl seen from above. Every dish is made of the same few things, so that the picture always shows what is in it
+function bowl({ soup = '#e0902f', noodles = '#f7dc8a', egg, greens = 3, chili = 0, pork = 0, balls = 0, tofu = 0 }) {
+  const at = (n, k, r, off = 0) => { const a = (n / k) * Math.PI * 2 + off; return [100 + Math.cos(a) * r, 100 + Math.sin(a) * r]; }; let s = '';
+  for (let n = 0; n < 9; n++) { const [x, y] = at(n, 9, 26 + (n % 3) * 9, .4); s += `<path d="M${x - 24} ${y}c10 -17 38 -17 48 0s-34 19 -40 4s22 -14 28 -2" fill="none" stroke="${n % 2 ? noodles : '#fff0b8'}" stroke-width="4.6" stroke-linecap="round"/>`; }
+  for (let n = 0; n < pork; n++) { const [x, y] = at(n, pork * 2.6, 42, 2.5); s += `<g transform="rotate(${n * 24 - 20} ${x} ${y})"><rect x="${x - 23}" y="${y - 10}" width="46" height="21" rx="9" fill="#c9684f"/><path d="M${x - 17} ${y - 3}h34" stroke="#f3c3ac" stroke-width="5" stroke-linecap="round"/></g>`; }
+  for (let n = 0; n < balls; n++) { const [x, y] = at(n, balls, 36, .3); s += `<circle cx="${x}" cy="${y}" r="13" fill="#fdf6e6"/><circle cx="${x - 3}" cy="${y - 4}" r="4" fill="#fff"/>`; }
+  for (let n = 0; n < tofu; n++) { const [x, y] = at(n, tofu, 38, .9); s += `<rect x="${x - 12}" y="${y - 12}" width="24" height="24" rx="5" fill="#fbe9c0" stroke="#d99d3c" stroke-width="3.5"/>`; }
+  if (egg) s += '<ellipse cx="128" cy="76" rx="24" ry="20" fill="#fffdf4"/><circle cx="130" cy="76" r="11" fill="#f59a1b"/>';
+  for (let n = 0; n < greens; n++) { const [x, y] = at(n, greens, 53, 1.2); s += `<path d="M${x} ${y - 12}q17 11 0 25q-17 -14 0 -25" fill="#2f8f4e" transform="rotate(${n * 77} ${x} ${y})"/>`; }
+  for (let n = 0; n < chili; n++) { const [x, y] = at(n, chili, 22 + (n % 2) * 26, .8); s += `<circle cx="${x}" cy="${y}" r="5.5" fill="#d92b3a"/><circle cx="${x}" cy="${y}" r="2" fill="#ffd9b0"/>`; }
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="97" fill="#0d5c63"/><circle cx="100" cy="100" r="90" fill="#fbfffd"/><circle cx="100" cy="100" r="80" fill="#0d5c63"/><circle cx="100" cy="100" r="76" fill="${soup}"/>${s}</svg>`;
+}
+const D = [
+  ['Boat noodles', 'Dark pork broth, morning glory', 65, { soup: '#6d3a1f', pork: 3, greens: 4, chili: 3 }], ['Tom yum egg', 'Sour, hot, soft egg', 75, { egg: 1, greens: 3, chili: 7, soup: '#e8682a' }],
+  ['Fish ball clear', 'Light broth, five fish balls', 60, { soup: '#ecd9a0', balls: 5, greens: 4 }], ['Khao soi', 'Coconut curry, crisp noodles', 85, { soup: '#e9a52c', pork: 2, chili: 4, greens: 2 }],
+  ['Tofu and herbs', 'No meat, mushroom broth', 60, { soup: '#b98a4a', tofu: 5, greens: 6 }], ['Dry pork noodles', 'No soup, roast pork, peanuts', 70, { soup: '#f3d68d', pork: 4, greens: 3, egg: 1 }]];
+const head = (right) => `<header><b>Red Stool</b><span>${right}</span></header>`, add = '<div class="bar"><button class="big">Add to basket, ฿95</button></div>';
+const item = (d, extra, price) => `<div class="item">${bowl(d[3])}<div><h2>${d[0]}</h2><p class="soft">${extra}</p></div><b>฿${price}</b></div>`;
+const P = {
+  home: () => head('Open now') + (v === 2 ? '<div class="strip">Kitchen closes at 3:00. Order by 2:40.</div>' : '') + `<div class="home${look === 'middle' ? ' middle' : ''}"><div class="words"><h1>Noodles until three</h1><p>Order now and pick up your bowl at the counter in 12 minutes.</p><button class="big">Choose a bowl</button></div>${bowl(D[1][3])}</div>`,
+  menu: () => head('Basket: 1') + `<main><h1>Tonight’s bowls</h1><div class="dishes">${D.map((d, n) => `<div class="dish${n === 3 ? ' out' : ''}">${bowl(d[3])}<div><h2>${d[0]}</h2><p class="soft">${d[1]}</p><b>฿${d[2]}</b></div><button class="plus" aria-label="${n === 3 ? 'Sold out' : 'Add ' + d[0]}">${n === 3 ? 'Sold out' : '+'}</button></div>`).join('')}</div></main>` + (v === 2 ? add : ''),
+  bowl: () => head('Basket: 1') + `<main class="narrow">${bowl({ ...D[1][3], chili: 9 })}<h1>Tom yum egg</h1><p class="soft" style="margin-top:8px">Sour, hot, with a soft egg.</p><fieldset><legend>Noodles</legend><div class="row"><span class="on">Thin rice</span><span>Wide rice</span><span>Egg</span><span>Glass</span></div></fieldset><fieldset><legend>How hot</legend><div class="row"><span>Mild</span><span>Medium</span><span class="on">Hot</span><span>Very hot</span></div></fieldset><fieldset><legend>More of</legend><div class="line"><span>Second egg</span><b>+ ฿10</b></div><div class="line"><span>Fish balls</span><b>+ ฿20</b></div></fieldset>${add}</main>`,
+  basket: () => head('Basket: 2') + `<main class="narrow"><h1>Your basket</h1><div style="height:14px"></div>${item(D[1], 'Thin rice, hot, fish balls', 95)}${item(D[0], 'Wide rice, medium', 65)}<label>Pick up at<span class="in">1:25, in 12 minutes</span></label><div class="total"><span>Total</span><span>฿160</span></div><button class="big">Go to payment</button><button class="quiet">Add another bowl</button></main>`,
+  pay: () => head('Basket: 2') + `<main class="narrow">` + (v === 1 ? `<h1>Create an account</h1><p style="margin:12px 0 4px">You need an account to order.</p><label>Name<span class="in">&nbsp;</span></label><label>Email<span class="in">&nbsp;</span></label><label>Password<span class="in">&nbsp;</span></label><div style="height:26px"></div><button class="big">Create account and go on</button>` : `<h1>Pay ฿160</h1><label>Phone number<span class="in">081 555 0142</span></label><p class="soft" style="margin-top:8px">We send one message, when your bowls are ready.</p><label>Card<span class="in">4242 4242 4242 4242</span></label><div style="height:26px"></div><button class="big">Pay ฿160</button><button class="quiet">Pay at the counter</button>`) + '</main>',
+  declined: () => head('Basket: 2') + `<main class="narrow"><div class="wrong"><h2>The bank said no to this card</h2><p style="margin-top:6px">Nothing was paid. Your bowls are kept until 1:20.</p></div><label>Card<span class="in">4242 4242 4242 4242</span></label><div style="height:26px"></div><button class="big">Try again</button><button class="quiet">Pay at the counter</button></main>`,
+  ready: () => head('Paid') + `<main class="narrow"><h1>Your number</h1><div class="number">47</div><p style="font-size:21px">Ready at 1:25. Show this number at the counter.</p><div style="height:20px"></div>${item(D[1], 'Thin rice, hot, fish balls', 95)}${item(D[0], 'Wide rice, medium', 65)}</main>`,
+  closed: () => head('Closed') + `<main class="narrow"><h1>The kitchen is closed</h1><p style="margin:16px 0 24px;font-size:19px">We cook again tonight at 18:00. You can order a bowl for then now.</p><button class="big">Order for tonight</button></main>`,
+};
+document.body.className = `v${v} ${page}page`; document.body.innerHTML = P[page]();
+</script>
+</body>
+</html>

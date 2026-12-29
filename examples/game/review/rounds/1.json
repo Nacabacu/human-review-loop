@@ -1,0 +1,57 @@
+{
+ "round": 1,
+ "date": "2026-12-29",
+ "page": "29 December 2026, 21:54",
+ "asks": [
+  {
+   "id": "C-newt",
+   "name": "Creatures: Ember Newt / นิวต์ถ่านแดง",
+   "said": [
+    "About: Thai",
+    "name should be นิวต์ไฟ"
+   ],
+   "was": {
+    "pics": [
+     {
+      "file": "kept/036a83071e.svg",
+      "label": "Before",
+      "sha": "036a83071e"
+     },
+     {
+      "file": "kept/c10ab1599b.svg",
+      "label": "After",
+      "sha": "c10ab1599b"
+     }
+    ],
+    "words": {
+     "facts": [
+      [
+       "Cost",
+       2
+      ],
+      [
+       "Health",
+       2
+      ]
+     ],
+     "name": "Ember Newt",
+     "name2": "นิวต์ถ่านแดง",
+     "text": "Hops 2 leaves. The leaf behind it burns.",
+     "text2": "กระโดดทีละ 2 ใบ ใบที่จากมาจะไหม้"
+    }
+   },
+   "mark": "b794fbec",
+   "did": "It is called นิวต์ไฟ now",
+   "done": true
+  }
+ ],
+ "good": [
+  "C-frog",
+  "C-heron"
+ ],
+ "also": {
+  "C-heron": "With 5 hearts it could not be beaten in level 3"
+ },
+ "unchecked": "The new name on a small phone",
+ "text": "Pond Hop: my review\n(round 1, page 627948 of 29 December 2026, 21:54)\n\nPlease change:\n1. [C-newt] Creatures: Ember Newt / นิวต์ถ่านแดง\n   About: Thai\n   → name should be นิวต์ไฟ\n\nLooks good, Creatures (2 of 4): C-frog C-heron\n\nNot answered yet, so not a yes: D1 C-beetle\n"
+}

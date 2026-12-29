@@ -1,0 +1,5 @@
+{"out": "shots", "sizes": {"desktop": [1280, 800], "phone": [390, 844]}, "pages": [
+  {"id": "old", "url": "../app/index.html?look=old"},
+  {"id": "new", "url": "../app/index.html"},
+  {"id": "wide", "url": "../app/index.html?look=wide", "sizes": ["desktop"]},
+  {"id": "words", "url": "../app/index.html?look=words", "sizes": ["desktop"]}]}

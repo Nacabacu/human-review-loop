@@ -1,0 +1,335 @@
+{
+ "project": "Pond Hop",
+ "id": "example-game",
+ "lang2": "th",
+ "theme": {
+  "accent": "#e0a530",
+  "mode": "dark"
+ },
+ "parts": [
+  {
+   "id": "decide",
+   "name": "Decide",
+   "group": "Your turn",
+   "say": "Questions only you can answer.",
+   "items": [
+    {
+     "id": "D1",
+     "name": "How hard should level 3 be?",
+     "text": "Now: 6 hops, and the shortest way takes 5. In 200 games played by a program, it won 41.",
+     "options": {
+      "A": "Keep 6 hops",
+      "B": "Give 7 hops",
+      "C": "Move the heron to level 5"
+     },
+     "advice": "B",
+     "why": "Level 3 is where the heron is new. Nobody has tested it with real players yet."
+    }
+   ]
+  },
+  {
+   "id": "creatures",
+   "name": "Creatures",
+   "group": "Your turn",
+   "say": "New pictures and Thai names. Black means there was no picture before.",
+   "layout": "grid",
+   "items": [
+    {
+     "id": "C-frog",
+     "name": "Puddle Frog",
+     "name2": "กบแอ่งน้ำ",
+     "text": "Hops 1 leaf. Never sinks.",
+     "text2": "กระโดดทีละ 1 ใบ ไม่มีวันจม",
+     "tick": true,
+     "about": [
+      "Picture",
+      "English",
+      "Thai",
+      "Numbers"
+     ],
+     "facts": [
+      [
+       "Cost",
+       1
+      ],
+      [
+       "Health",
+       3
+      ]
+     ],
+     "tags": [
+      "Pond"
+     ],
+     "pics": [
+      {
+       "label": "Before",
+       "src": "../app/art/frog-old.svg"
+      },
+      {
+       "label": "After",
+       "src": "../app/art/frog-new.svg"
+      }
+     ]
+    },
+    {
+     "id": "C-newt",
+     "name": "Ember Newt",
+     "name2": "นิวต์ถ่านแดง",
+     "text": "Hops 2 leaves. The leaf behind it burns.",
+     "text2": "กระโดดทีละ 2 ใบ ใบที่จากมาจะไหม้",
+     "tick": true,
+     "about": [
+      "Picture",
+      "English",
+      "Thai",
+      "Numbers"
+     ],
+     "facts": [
+      [
+       "Cost",
+       2
+      ],
+      [
+       "Health",
+       2
+      ]
+     ],
+     "tags": [
+      "Pond",
+      "Fire"
+     ],
+     "pics": [
+      {
+       "label": "Before",
+       "src": "../app/art/newt-old.svg"
+      },
+      {
+       "label": "After",
+       "src": "../app/art/newt-new.svg"
+      }
+     ]
+    },
+    {
+     "id": "C-heron",
+     "name": "Patient Heron",
+     "name2": "นกกระสาใจเย็น",
+     "text": "Waits. Eats whoever lands beside it.",
+     "text2": "ยืนรอ ใครลงข้าง ๆ โดนกิน",
+     "tick": true,
+     "about": [
+      "Picture",
+      "English",
+      "Thai",
+      "Numbers"
+     ],
+     "facts": [
+      [
+       "Cost",
+       3
+      ],
+      [
+       "Health",
+       5
+      ]
+     ],
+     "tags": [
+      "Sky"
+     ],
+     "pics": [
+      {
+       "label": "Before",
+       "src": "../app/art/heron-old.svg"
+      },
+      {
+       "label": "After",
+       "src": "../app/art/heron-new.svg"
+      }
+     ]
+    },
+    {
+     "id": "C-beetle",
+     "name": "Night Beetle",
+     "name2": "ด้วงราตรี",
+     "text": "Flies over one gap a level.",
+     "text2": "บินข้ามช่องว่างได้ 1 ครั้งต่อด่าน",
+     "tick": true,
+     "about": [
+      "Picture",
+      "English",
+      "Thai",
+      "Numbers"
+     ],
+     "facts": [
+      [
+       "Cost",
+       2
+      ],
+      [
+       "Health",
+       1
+      ]
+     ],
+     "tags": [
+      "Sky"
+     ],
+     "pics": [
+      {
+       "label": "Before",
+       "src": null
+      },
+      {
+       "label": "After",
+       "src": "../app/art/beetle-new.svg"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "levels",
+   "name": "Levels",
+   "group": "The game as it is now",
+   "say": "Every level as a player sees it. Click a picture to point at something.",
+   "items": [
+    {
+     "id": "L1",
+     "name": "First hops",
+     "text": "Teaches hopping. It can’t be lost.",
+     "pics": [
+      "shots/screen/level-1.png"
+     ],
+     "facts": [
+      [
+       "Hops",
+       8
+      ],
+      [
+       "Shortest way",
+       4
+      ]
+     ]
+    },
+    {
+     "id": "L2",
+     "name": "Wide water",
+     "text": "Longer gaps.",
+     "pics": [
+      "shots/screen/level-2.png"
+     ],
+     "facts": [
+      [
+       "Hops",
+       8
+      ],
+      [
+       "Shortest way",
+       4
+      ]
+     ]
+    },
+    {
+     "id": "L3",
+     "name": "The heron",
+     "text": "The first enemy.",
+     "pics": [
+      "shots/screen/level-3.png"
+     ],
+     "facts": [
+      [
+       "Hops",
+       6
+      ],
+      [
+       "Shortest way",
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sound",
+   "name": "Sound",
+   "group": "The game as it is now",
+   "say": "Music and effects, to play here.",
+   "items": [
+    {
+     "id": "S-song",
+     "name": "Pond song",
+     "sounds": [
+      {
+       "label": "Play",
+       "src": "../app/art/pond-song.wav",
+       "loop": true
+      }
+     ]
+    },
+    {
+     "id": "S-hop",
+     "name": "Hop",
+     "sounds": [
+      {
+       "label": "Play",
+       "src": "../app/art/hop.wav"
+      }
+     ]
+    },
+    {
+     "id": "S-splash",
+     "name": "Falling in",
+     "sounds": [
+      {
+       "label": "Play",
+       "src": "../app/art/splash.wav"
+      }
+     ]
+    },
+    {
+     "id": "S-win",
+     "name": "Level won",
+     "sounds": [
+      {
+       "label": "Play",
+       "src": "../app/art/win.wav"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "numbers",
+   "name": "Numbers",
+   "group": "The game as it is now",
+   "say": "Every rule with a number.",
+   "cols": [
+    "Rule",
+    "Now"
+   ],
+   "items": [
+    {
+     "id": "R-lives",
+     "cells": [
+      "Lives",
+      "3"
+     ],
+     "head": "The player"
+    },
+    {
+     "id": "R-retry",
+     "cells": [
+      "Tries for a level",
+      "no limit"
+     ]
+    },
+    {
+     "id": "R-eat",
+     "cells": [
+      "The heron eats",
+      "1 leaf away"
+     ],
+     "head": "Enemies"
+    }
+   ]
+  }
+ ]
+}
