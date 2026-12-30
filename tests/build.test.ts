@@ -14,6 +14,11 @@ describe('build', { concurrency: 4 }, () => {
   }));
   it('builds', project(async (p) => { p.write(content([Q])); const { code, out } = await p.run('build.ts'); assert.equal(code, 0, out); assert.ok(existsSync(join(p.d, 'human-review.html'))); }));
   it('--check writes nothing', project(async (p) => { p.write(content([Q])); assert.equal((await p.run('build.ts', '--check')).code, 0); assert.deepEqual(readdirSync(p.d), ['content.json']); }));
+  it('a picture of an answer that does not say so is named', project(async (p) => {
+    const q = (...pics: string[]) => ({ ...Q, options: { A: 'Goblins', B: 'Hamsters' }, pics: pics.map((label) => ({ label, src: null })) }), said = async (i: object) => { p.write(content([i])); return (await p.run('build.ts')).out; };
+    assert.match(await said(q('Goblins at work', 'Hamsters at work')), /"Goblins at work" shows A, "Hamsters at work" shows B, and stands apart/);
+    for (const i of [q('A: at work', 'B: at work', 'The room'), q('Goblins at work', 'The room'), q('Goblins and hamsters')]) assert.doesNotMatch(await said(i), /stands apart/);
+  }));
   wrong('the same id twice', 'used twice', [Q, Q]);
   wrong('a missing file', 'no file gone.png', [{ ...A, pics: ['gone.png'] }]);
   wrong('an unknown field', '"optoins"', [{ ...A, optoins: {} }]);

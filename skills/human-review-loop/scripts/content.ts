@@ -88,6 +88,10 @@ export class Content {
       }
       if (Object.keys(options).length < 2) errors.push(`${where}: a question needs at least two options`);
       if (i.advice && !options[i.advice]) errors.push(`${where}: the advice ${i.advice} is not one of the options`);
+      // "Hamsters on the phone" beside "C: hamsters": it shows answer C, and nobody can tell from its label
+      const terms = (t: string) => new Set((String(t).toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || []).filter((w) => w.length > 3)), all: { label?: string; pair?: string }[] = [...(o.pics || []), ...(o.videos || []), ...(o.sounds || [])], own = (l = '') => l.match(/^([A-Z]|now|as it is now|today)\s*(?:[:.,)]|$)/i)?.[1];
+      const about = Object.entries(options).map(([k, x]) => [k, terms([x.text, ...all.filter((x) => own(x.label) === k).map((x) => x.label)].join(' '))] as const), hits = all.flatMap(({ label = '', pair }) => { if (own(label) || pair !== undefined) return []; const l = about.filter(([, w]) => [...terms(label)].some((t) => w.has(t) && about.filter(([, v]) => v.has(t)).length === 1)); return l.length === 1 ? [[label, l[0]![0]] as const] : []; });
+      if (new Set(hits.map(([, k]) => k)).size > 1) warnings.push(`${where}: ${hits.slice(0, 4).map(([l, k]) => `"${l}" shows ${k}`).join(', ')}, and stands apart from that answer. Begin the label with the letter, then the place, the same for each: "${hits[0]![1]}: on the phone". How it is now begins with "Now:"`);
       if (!i.advice) warnings.push(`${where}: no advice. Say which option you would take`);
     }
     if ((i.options || i.tick) && !i.videos?.length && !Object.values<any>(i.options || {}).some((x) => x?.video) && MOTION.test([i.name, ...Object.values<any>(i.options || {}).map((x) => x?.text ?? x)].join('\n'))) this.still.push(i.id);
