@@ -1,0 +1,6 @@
+{
+  "name": "nacabacu",
+  "description": "Human review loop: one page to look at what your AI agent built, and to answer it.",
+  "owner": { "name": "Nacabacu", "url": "https://github.com/Nacabacu" },
+  "plugins": [{ "name": "human-review-loop", "source": "./skills/human-review-loop" }]
+}

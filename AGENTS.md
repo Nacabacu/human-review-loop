@@ -8,7 +8,8 @@ This is the source of the skill `human-review-loop`. To *use* the skill, read [`
 |---|---|
 | `skills/human-review-loop/` | What people install. Everything in it reaches them, and nothing outside it does |
 | `skills/human-review-loop/assets/page.js` | Made from `page/src` by `npm run page`. Never edit it by hand |
-| `skills/human-review-loop/README.md` | The text of the plugin in Claude's directory. It must name everything the skill runs, opens or sends |
+| `.claude-plugin/marketplace.json` | Lets people install the skill's folder as a plugin for Claude Code, from this repository |
+| `skills/human-review-loop/README.md` | The text of the plugin. It must name everything the skill runs, opens or sends |
 | `page/src/` | The review page, in Svelte |
 | `examples/` | Small projects with a review page. `sh examples/build.sh` builds them, and the tests use them |
 | `tests/` | One file for each subject. `tests/lib.ts` and `tests/project.ts` are shared |
