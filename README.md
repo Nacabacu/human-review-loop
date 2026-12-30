@@ -2,9 +2,15 @@
 
 **Your AI agent builds a lot, fast. This gives you one page to look at all of it, say what you think, and see that it listened.**
 
-A skill for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and other coding agents.
+A skill for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and other coding agents. For games, apps and websites, new or half finished.
 
-![The loop: your agent builds one page, you look at it, you paste one text back, your agent makes the changes and builds the next page. It ends when everything looks good to you.](docs/diagram.svg)
+```bash
+npx skills add Nacabacu/human-review-loop
+```
+
+Or tell your agent: "Install the skill at github.com/Nacabacu/human-review-loop." Then say **"Set up human review in this project."**
+
+![The loop: your agent builds one page, you look at it, you send one answer back, your agent makes the changes and builds the next page. It ends when everything looks good to you.](docs/diagram.svg)
 
 ## When you need it
 
@@ -16,11 +22,26 @@ A skill for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and other cod
 
 Tests can tell your agent whether the code runs. Only you can tell it whether the gull looks mean enough.
 
-## Install
+## Start
 
-```bash
-npx skills add Nacabacu/human-review-loop
-```
+Say it in your own words. For example:
+
+| You say | You get |
+|---|---|
+| "Set up human review in this project" | Your agent finds the screens, pictures, sounds, texts and documents, asks what it can't find out, and builds the first page |
+| "I have an idea for a game about soup. Set up human review" | The idea, a plan, the open questions with a recommendation for each, and first drafts of the screens. The page grows with the project |
+| "Let me review all the screens before we go on" | Every screen, to tick or comment on |
+| "Show me before and after" | Old and new, side by side |
+| "Film how the card flips, so I can check it" | A short film of it on the page |
+| "Which of these three designs?" | Pictures to choose from |
+
+### Two ways to answer
+
+**Send.** On the computer you work on, your agent opens the page at a private address. You comment, press Send, and your agent has it. The page shows the next round by itself. Claude Code goes on as soon as you press Send. Some agents have to be told "I sent it".
+
+**Copy all.** The page is also one file that works without a server. Open it anywhere, press Copy all, and paste the text into the chat.
+
+## Install, update, remove
 
 The [installer](https://github.com/vercel-labs/skills) finds the agents you have and asks where to put the skill. Add `-g` to have it in all your projects. It sends anonymous usage data to its makers unless you put `DISABLE_TELEMETRY=1` in front.
 
@@ -38,17 +59,18 @@ An agent that doesn't know skills can still use it, if it can read files and run
 
 </details>
 
-You need Python 3.9 or newer. For screenshots and checks you also need Node 22 or newer and Chrome, Chromium or Edge. With [Pillow](https://pypi.org/project/pillow/), pages get much smaller.
+| | |
+|---|---|
+| Update | `npx skills update human-review-loop` |
+| Remove | `npx skills remove human-review-loop` |
 
-Then ask in your own words:
-
-> Let me review all the screens before we go on.
+You need [Node](https://nodejs.org) 22.18 or newer, and Chrome, Chromium or Edge for the pictures. For an app in a simulator you also need Xcode or the Android SDK. There is nothing else to install.
 
 ## How the loop goes
 
-![Five steps: everything on one page, a click on a crab with a comment, one text pasted into the chat, what you said beside what was done, and a warning that an approved level has changed.](docs/loop.gif)
+![Five steps: everything on one page, a click on a crab with a comment, one answer sent back, what you said beside what was done, and a warning that an approved level has changed.](docs/loop.gif)
 
-- **Nothing gets lost.** Your whole answer is one text, and it is saved before anything is changed. What you skipped is listed too, so silence never counts as a yes.
+- **Nothing gets lost.** You answer everything at once, and it is saved before anything is changed. What you skipped is listed too, so silence never counts as a yes.
 - **What you approved stays approved.** It is folded away, so each round is shorter than the last. If it changes, it comes back first.
 - **You have the last word.** Your agent can say "I did this", or "I couldn't, because". Only your **Looks good** closes something.
 
@@ -94,6 +116,18 @@ You can comment on all of it, from a palette to one chapter of the design docume
 
 ![The colors of the game by day, under a picture of a level.](docs/look.png)
 
+### Pictures and films, without windows
+
+Your agent photographs the real product, never a mock-up. It works without opening windows or playing sound on your computer:
+
+| | Pictures | Films of an action |
+|---|---|---|
+| Websites and web games | Any size, light and dark | Taps, typing, keys and scrolling, with a dot where the finger is |
+| Apps in the iOS Simulator | Each screen, light and dark | Yes. A test or your agent has to do the tapping |
+| Apps in the Android Emulator | Each screen, light and dark | Yes. Not tried with a real emulator yet |
+
+Real phones are left alone, because they may show private things.
+
 ### It stays up to date
 
 The skill tells your agent to bring the page up to date whenever it finishes something you can see, hear or read: the change waits for your tick, and screenshots, plans and documents follow. So that new chats do this too, the agent offers to add three lines to your project's `AGENTS.md` or `CLAUDE.md`. Comments you haven't sent yet are kept when you reload.
@@ -102,7 +136,7 @@ There is also search, a light and a dark look, and a layout for phones.
 
 ## Private by design
 
-The page is one HTML file. It needs no server and no account, and sends nothing anywhere. Your answers stay in your browser until you copy them. What you approved and said is kept in your project's `review/` folder, so it can live in git, and a new chat or another agent can go on from there.
+There is no account, and nothing leaves your computer. The page is one HTML file. With Send, a small server on your own computer shows it at an address that nobody else can open, and keeps what you write in your project. Without it, your answers stay in your browser until you copy them. What you approved and said is kept in your project's `review/` folder, so it can live in git, and a new chat or another agent can go on from there.
 
 ## Try the examples
 
@@ -129,13 +163,18 @@ Your agent writes what you should see into `review/content.json`, and a script t
 |---|---|
 | [`SKILL.md`](skills/human-review-loop/SKILL.md) | What your agent reads |
 | [`references/`](skills/human-review-loop/references) | The content format, and guides for games, websites and flows |
-| [`scripts/build.py`](skills/human-review-loop/scripts/build.py) | Content to page |
-| [`scripts/answer.py`](skills/human-review-loop/scripts/answer.py) | Saves an answer, and what was done about it |
-| [`scripts/rounds.py`](skills/human-review-loop/scripts/rounds.py) | Compares what was approved with what is there now |
-| [`scripts/shots.mjs`](skills/human-review-loop/scripts/shots.mjs) | Screenshots of web pages |
-| [`scripts/check.mjs`](skills/human-review-loop/scripts/check.mjs) | Uses a page like a person would, and reports what is broken |
+| [`scripts/setup.ts`](skills/human-review-loop/scripts/setup.ts) | Looks at a project, and writes the first files |
+| [`scripts/build.ts`](skills/human-review-loop/scripts/build.ts) | Content to page |
+| [`scripts/serve.ts`](skills/human-review-loop/scripts/serve.ts) | Shows the page at a private address, and waits for Send |
+| [`scripts/answer.ts`](skills/human-review-loop/scripts/answer.ts) | Saves an answer, and what was done about it |
+| [`scripts/rounds.ts`](skills/human-review-loop/scripts/rounds.ts) | Compares what was approved with what is there now |
+| [`scripts/shots.ts`](skills/human-review-loop/scripts/shots.ts) | Pictures and films of web pages |
+| [`scripts/phone.ts`](skills/human-review-loop/scripts/phone.ts) | Pictures and films of apps in a simulator |
+| [`scripts/check.ts`](skills/human-review-loop/scripts/check.ts) | Uses a page like a person would, and reports what is broken |
 
-`sh tests/run.sh` runs all tests in a minute or two. So far they have run on macOS only. The skill was made with Claude Code. Installing was also tried for Codex, Cursor, Gemini CLI, GitHub Copilot and OpenCode, but the skill has not been used in them yet. If something doesn't work in yours, please open an issue.
+Everything is TypeScript. Node runs the scripts as they are. The page is made with [Svelte](https://svelte.dev), and its finished form is in the skill, so you don't need Svelte to use it. To change the page: `npm install`, edit `page/src`, then `npm run page`.
+
+`npm test` runs all tests in a few minutes. So far they have run on macOS only. The skill was made with Claude Code. Installing was also tried for Codex, Cursor, Gemini CLI, GitHub Copilot and OpenCode, but the skill has not been used in them yet. If something doesn't work in yours, please open an issue.
 
 ## License
 

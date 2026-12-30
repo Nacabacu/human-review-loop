@@ -1,5 +1,5 @@
 // Puffin Post, an invented platform game: carry the letters over the cliffs to the mailbox.
-// The page plays it, and make.mjs uses the same rules to find out whether a level can be finished.
+// The page plays it, and make.ts uses the same rules to find out whether a level can be finished.
 (() => {
 const T = 32, ROWS = 15, W = 20, H = 28;
 // Each digit is how high the cliff is there, 0 is the sea. over: ledges in the air [column, height, width]. letters and crabs: columns

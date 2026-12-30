@@ -1,0 +1,118 @@
+// What was approved, and what was asked for, over several rounds. node --test tests/loop.test.ts
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, utimesSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+import type { Item, PageData } from '../skills/human-review-loop/scripts/types.ts';
+import { png, project, type Color, type Project } from './project.ts';
+
+const RED: Color = [200, 30, 30], BLUE: Color = [30, 30, 200], GREEN: Color = [30, 160, 30], WHITE: Color = [255, 255, 255];
+const ASK = 'Please change:\n1. [newt] P: Newt\n   About: Picture\n   → too sad\n     \n     and too small\n   → At 25% from the left, 40% from the top: eyes\n';
+
+class Review {
+  p: Project; out = ''; data!: PageData; on!: Record<string, Item>; first: string[] = [];
+  items: any[] = [{ id: 'D1', name: 'Which (one)?', options: { A: 'This', B: 'That' }, advice: 'A' },
+    { id: 'frog', name: 'Frog', text: 'Hops.', tick: true, facts: [['Cost', 1]], pics: [{ label: 'Before', src: 'old.png' }, { label: 'After', src: 'a.png' }] },
+    { id: 'newt', name: 'Newt', tick: true, pics: ['b.png'] }];
+  constructor(p: Project) { this.p = p; p.file('old.png', png(RED)); p.file('a.png', png(BLUE)); p.file('b.png', png(BLUE)); }
+  get frog() { return this.items.find((i) => i.id === 'frog'); }
+  write() { this.p.write({ project: 'T', parts: [{ id: 'p', name: 'P', items: this.items }] }); }
+  async build() {
+    this.write(); const { code, out } = await this.p.run('build.ts'); assert.equal(code, 0, out); this.out = out;
+    this.data = JSON.parse(readFileSync(join(this.p.d, 'human-review.html'), 'utf8').match(/id="data">(.*?)<\/script>/s)![1]!);
+    this.on = Object.fromEntries(this.data.parts.flatMap((p) => p.sections.flatMap((s) => s.items)).map((i) => [i.id, i])); const a = this.data.parts[0]!; this.first = a.id === 'this-round' ? a.sections[0]!.refs! : [];
+  }
+  async say(body: string, code = this.data.code) { const r = await this.p.pipe(`T: my review\n(round 1, page ${code} of 1 May 2026, 10:00)\n\n${body}`); assert.equal(r.code, 0, r.out); return r.out; }
+  async do(...a: string[]) { const r = await this.p.run('answer.ts', ...a); assert.equal(r.code, 0, r.out); return r.out; }
+  file(name: string) { return JSON.parse(readFileSync(join(this.p.d, name), 'utf8')); }
+  has(name: string) { return existsSync(join(this.p.d, name)); }
+  async approve() { await this.build(); await this.say('Looks good, P (1 of 2): frog\n'); await this.build(); }
+}
+const review = (work: (r: Review) => Promise<void>) => project((p) => work(new Review(p)));
+const labels = (i: Item) => i.pics!.map((p) => p.label);
+
+describe('what was approved is protected', { concurrency: 4 }, () => {
+  it('nothing new without an answer', review(async (r) => { await r.build(); assert.deepEqual(r.first, []); assert.equal(r.data.news, ''); assert.equal(r.data.round, 1); assert.ok(!r.has('approved.json')); }));
+  it('approved and unchanged is not asked again', review(async (r) => { await r.approve(); assert.ok(!r.on.frog!.tick); assert.equal(r.on.frog!.yes, 1); assert.deepEqual(r.first, []); assert.match(r.data.news, /1 thing you approved is unchanged/); assert.ok(r.on.newt!.tick); }));
+  it('a changed picture is reopened, even without its tick', review(async (r) => {
+    await r.approve(); r.p.file('a.png', png(GREEN)); delete r.frog.tick; await r.build();
+    assert.deepEqual(r.first, ['frog']); assert.deepEqual(r.on.frog!.lost!.what, ['picture']); assert.ok(r.on.frog!.tick); assert.deepEqual(labels(r.on.frog!).slice(0, 2), ['You approved this', 'Now']); assert.match(r.out, /frog: the person approved this in round 1, and it has changed/);
+  }));
+  it('going back to the old picture is a change', review(async (r) => { await r.approve(); r.frog.pics[1].src = 'old.png'; await r.build(); assert.deepEqual(r.first, ['frog']); r.frog.pics = ['old.png']; await r.build(); assert.deepEqual(r.first, ['frog']); }));
+  it('leaving out the picture of before is no change', review(async (r) => {
+    await r.approve(); for (const pics of [['a.png'], [{ label: 'After', src: 'a.png' }], [{ label: 'Was', src: 'old.png' }, { label: 'Is', src: 'a.png' }]]) { r.frog.pics = pics; await r.build(); assert.deepEqual(r.first, [], JSON.stringify(pics)); }
+  }));
+  it('words and numbers', review(async (r) => { await r.approve(); Object.assign(r.frog, { name: 'Toad', facts: [['Cost', 2]] }); await r.build(); assert.deepEqual(r.on.frog!.lost!.what, ['name', 'numbers']); assert.deepEqual(r.on.frog!.lost!.was, ['Frog', 'Cost: 1']); }));
+  it('advice and tags are no change', review(async (r) => { await r.approve(); Object.assign(r.frog, { tag: 'New', tags: ['x'] }); await r.build(); assert.deepEqual(r.first, []); }));
+  it('something approved is gone', review(async (r) => {
+    await r.approve(); r.items.splice(1, 1); await r.build(); assert.deepEqual(r.first, ['frog']); assert.equal(r.on.frog!.lost!.gone, 1); assert.equal(r.on.frog!.pics!.length, 1); assert.match(r.out, /not on the page any more/);
+    await r.say('Looks good, Look here first (1 of 1): frog\n'); await r.build(); assert.deepEqual(r.first, []); assert.deepEqual(r.file('approved.json'), {});
+  }));
+  it('a reason counts once', review(async (r) => {
+    await r.approve(); r.frog.text = 'Jumps.'; await r.do('--also', 'frog', 'Asked for with D1'); await r.build(); assert.equal(r.on.frog!.lost!.why, 'Asked for with D1'); assert.ok(!r.out.includes('has changed since ('));
+    await r.say('Looks good, P (1 of 2): frog\n'); r.frog.text = 'Flies.'; await r.build(); assert.equal(r.on.frog!.lost!.why, ''); assert.ok(r.out.includes('has changed since (text)'));
+  }));
+  it('a yes to the change counts', review(async (r) => { await r.approve(); r.p.file('a.png', png(GREEN)); await r.build(); await r.say('Looks good, P (1 of 2): frog\n'); await r.build(); assert.deepEqual(r.first, []); assert.equal(r.on.frog!.yes, 2); }));
+  it('a yes to an older page does not count', review(async (r) => {
+    await r.build(); r.p.file('a.png', png(GREEN)); assert.match(await r.say('Looks good, P (1 of 2): frog newt\n'), /frog is not as it was/); assert.deepEqual(Object.keys(r.file('approved.json')), ['newt']); await r.build(); assert.ok(r.on.frog!.tick);
+  }));
+  it('nor one to a page nobody knows', review(async (r) => { await r.build(); assert.match(await r.say('Looks good, P (1 of 2): frog\n', 'abcdef'), /not remembered/); assert.deepEqual(r.file('approved.json'), {}); }));
+  it('the text of an older version of the page', review(async (r) => { await r.build(); const { code, out } = await r.p.pipe('T: my review\n(page of 1 May 2026, 10:00)\n\nLooks good, P (1 of 2): frog\n'); assert.equal(code, 0); assert.match(out, /does not name its page/); assert.ok('frog' in r.file('approved.json')); }));
+  it('a sound made again is the same sound', review(async (r) => {
+    const box = (k: string, b: Buffer) => { const n = Buffer.alloc(4); n.writeUInt32BE(b.length + 8); return Buffer.concat([n, Buffer.from(k), b]); }, sound = (time: string, what: string) => Buffer.concat([box('ftyp', Buffer.from('M4A ')), box('moov', Buffer.from(time)), box('mdat', Buffer.from(what))]);
+    r.frog.sounds = [{ label: 'Play', src: 's.m4a' }]; r.p.file('s.m4a', sound('monday', 'croak')); await r.approve();
+    r.p.file('s.m4a', sound('friday', 'croak')); await r.build(); assert.deepEqual(r.first, []); r.p.file('s.m4a', sound('friday', 'moo')); await r.build(); assert.deepEqual(r.on.frog!.lost!.what, ['sound']);
+  }));
+  it('the picture of now is marked', review(async (r) => {
+    r.frog.pics = [{ label: 'Sketch', src: 's.svg' }, { label: 'After', src: 'f.svg' }]; r.p.file('s.svg', '<svg/>'); r.p.file('f.svg', '<svg>1</svg>'); await r.approve();
+    r.p.file('f.svg', '<svg>2</svg>'); await r.build(); assert.deepEqual(r.on.frog!.pics!.filter((p) => p.now).map((p) => p.label), ['Now']);
+  }));
+  it('edges that are drawn a little differently', review(async (r) => {
+    const big = (dots: number, by: number) => r.p.file('edge.png', png([100, 100, 100], { w: 800, h: 1000, paint: (x, y) => (y < dots && x === 9 * y ? [100 + by, 100 + by, 100 + by] : undefined) }));
+    r.frog.pics = ['edge.png']; big(0, 0); await r.approve(); for (const [dots, by, first] of [[60, 55, []], [60, 120, ['frog']], [85, 55, ['frog']]] as const) { big(dots, by); await r.build(); assert.deepEqual(r.first, first, `${dots} ${by}`); }
+  }));
+  it('a difference nobody sees', review(async (r) => {
+    await r.approve(); r.p.file('a.png', png(BLUE, { note: 'another day' })); await r.build(); assert.deepEqual(r.first, []); r.p.file('a.png', png([33, 33, 203])); await r.build(); assert.deepEqual(r.first, []);
+    r.p.file('a.png', png(BLUE, { paint: (x, y) => (y * 40 + x < 60 ? WHITE : undefined) })); await r.build(); assert.deepEqual(r.first, ['frog']);
+  }));
+  it('colors are compared', review(async (r) => {
+    r.frog.colors = [['Skin', '#336699']]; await r.approve(); r.frog.colors = [['Skin', '#336698']]; await r.build(); assert.deepEqual(r.on.frog!.lost!.what, ['colors']);
+    r.frog.colors = [['Skin', 'blue']]; r.write(); const { code, out } = await r.p.run('build.ts'); assert.equal(code, 1); assert.match(out, /"colors" is a list/);
+  }));
+  it('a comment ends an approval', review(async (r) => { await r.approve(); await r.say('Please change:\n1. [frog] P: Frog\n   → bigger\n'); assert.deepEqual(r.file('approved.json'), {}); assert.ok(r.has(r.file('rounds/2.json').asks[0].approved.pics[1].file)); }));
+});
+
+describe('what was asked for stays open until the person closes it', { concurrency: 4 }, () => {
+  it('the whole loop', review(async (r) => {
+    await r.build(); await r.say(`Decided:\n- D1 → B: That (Which (one)?)\n   My comment: only at night\n\n${ASK}\nAnything else:\n   More music\n   Please change:\n\nNot answered yet, so not a yes: frog\n`);
+    const asks = Object.fromEntries(r.file('rounds/1.json').asks.map((a: any) => [a.id, a])); assert.deepEqual(asks.D1.said, ['B: That', 'only at night']); assert.equal(asks.D1.name, 'Which (one)?');
+    assert.deepEqual(asks.newt.said, ['About: Picture', 'too sad\n\nand too small', 'At 25% from the left, 40% from the top: eyes']); assert.deepEqual(asks['any-1'].said, ['More music\nPlease change:']);
+    await r.build(); assert.match(r.out, /newt: asked in round 1, and nothing says what was done/); assert.match(r.out, /D1: answered in round 1, and still a question/);
+    r.items.shift(); r.p.file('b.png', png(GREEN)); await r.do('--did', 'newt', 'Happier', '--did', 'D1', 'Only at night', '--see', 'D1', 'frog', '--not-done', 'any-1', 'No money', '--unchecked', 'sound'); await r.build();
+    assert.deepEqual(r.first, ['any-1', 'D1', 'newt']); assert.equal(r.data.news, 'You asked for 3 things: 2 done, 1 not done. Not checked: sound.'); assert.deepEqual(labels(r.on.newt!), ['When you wrote this', 'Now']); assert.equal(r.on.D1!.pics![0]!.label, 'Frog'); assert.ok(!r.out.includes('nothing says'));
+    // the person closes two and sends one back
+    await r.say('Please change:\n1. [newt] P: Newt (still not right, asked in round 1)\n   → still sad\n\nLooks good, Look here first (2 of 2): any-1 D1\n'); await r.do('--did', 'newt', 'Smiles'); await r.build();
+    assert.deepEqual(r.first, ['newt']); assert.deepEqual(r.on.newt!.said!.map((x) => x.words.at(-1)), ['At 25% from the left, 40% from the top: eyes', 'still sad']); assert.match(r.out, /asked for 2 times/); assert.equal(r.file('rounds/1.json').asks[0].closed.how, 'accepted');
+    await r.say('Looks good, P (1 of 2): newt\n'); await r.build(); assert.deepEqual(r.first, []); assert.equal(r.on.newt!.yes, 3);
+  }));
+  it('done, and nothing changed', review(async (r) => { await r.build(); await r.say(ASK); await r.do('--did', 'newt', 'Happier'); await r.build(); assert.match(r.out, /still looks exactly as it did/); }));
+  it('the same text twice', review(async (r) => { await r.build(); await r.say(ASK); assert.match(await r.say(ASK), /already saved as round 1/); assert.ok(!r.has('rounds/2.json')); }));
+  it('an old comment that was not cleared', review(async (r) => { await r.build(); await r.say(ASK); await r.say(ASK.replace('Please change:\n1.', 'Written before the last change, so maybe done already:\n-') + '\nLooks good, P (1 of 2): frog\n'); assert.deepEqual(r.file('rounds/2.json').asks, []); }));
+  it('decisions stay on a list', review(async (r) => {
+    await r.build(); assert.ok(!r.on['decided-D1']); await r.say('Decided:\n- D1 → B: That (Which (one)?)\n   My comment: soon\n'); r.items.shift(); await r.build();
+    assert.deepEqual(r.on['decided-D1']!.cells!.slice(0, 3), ['Which (one)?', 'That; soon', 'Nothing yet']); const p = r.data.parts.at(-1)!; assert.deepEqual([p.name, p.group], ['Decisions', 'Behind it']);
+    await r.do('--did', 'D1', 'It is that now'); await r.build(); await r.say('Looks good, Look here first (1 of 1): D1\n'); await r.build(); assert.deepEqual(r.first, []); assert.equal(r.on['decided-D1']!.cells![2], 'It is that now');
+    await r.say('Please change:\n1. [decided-D1] Decisions: Which (one)?\n   → I want this after all\n'); await r.do('--did', 'decided-D1', 'Back to this'); await r.build(); assert.deepEqual(r.first, ['decided-D1']);
+    await r.say('Looks good, Decisions (1 of 1): decided-D1\n'); await r.build(); assert.deepEqual(r.first, []);
+  }));
+  it('about something that is gone', review(async (r) => { await r.build(); await r.say('About things that are no longer on the page:\n- [x] → bring it back\n'); await r.build(); assert.deepEqual(r.first, ['x']); assert.deepEqual(r.on.x!.said![0]!.words, ['bring it back']); }));
+  it('nobody but the person closes', review(async (r) => { await r.build(); await r.say(ASK); const { code, out } = await r.p.run('answer.ts', '--did', 'frog', 'x'); assert.equal(code, 1); assert.match(out, /frog is not open/); assert.ok(!('closed' in r.file('rounds/1.json').asks[0])); }));
+  it('lines that fit nowhere are named', review(async (r) => { await r.build(); assert.ok((await r.say('hello there\n\nLooks good, P (1 of 2): frog\n')).includes('read it yourself: "hello there"')); }));
+  it('text that is no answer', review(async (r) => { await r.build(); assert.equal((await r.p.pipe('hello')).code, 1); assert.ok(!r.has('rounds')); }));
+  it('a broken round is not thrown away', review(async (r) => { await r.build(); mkdirSync(join(r.p.d, 'rounds')); r.p.file('rounds/1.json', '{'); const { code, out } = await r.p.run('build.ts'); assert.equal(code, 1); assert.match(out, /repair it/); }));
+  it('--check says when the page is old', review(async (r) => {
+    const check = async () => (await r.p.run('build.ts', '--check')).out, page = join(r.p.d, 'human-review.html'); await r.build(); assert.match(await check(), /as new as its content/);
+    const t = statSync(page).mtimeMs / 1000 + 5; r.p.file('a.png', png(GREEN)); utimesSync(join(r.p.d, 'a.png'), t, t); assert.match(await check(), /out of date\. Newer than it: a\.png/); rmSync(page); assert.match(await check(), /no page yet/);
+  }));
+  it('--check writes nothing', review(async (r) => { await r.build(); rmSync(join(r.p.d, 'shown.json')); await r.p.run('build.ts', '--check'); assert.ok(!r.has('shown.json')); }));
+});

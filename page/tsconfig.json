@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "types": ["svelte"], "module": "esnext", "moduleResolution": "bundler" },
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
+  "include": ["src/**/*.ts", "src/**/*.svelte"]
+}

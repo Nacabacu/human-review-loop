@@ -1,14 +1,15 @@
 #!/bin/sh
-# All tests, silent and without a window. Needs Python 3.9+, Node 22+, Chrome
-cd "$(dirname "$0")/.."; PY=${PY:-python3}; export PY; bad=0
-sh examples/build.sh || exit 1
-T=$(mktemp -d)
-$PY -m unittest discover tests >"$T/a" 2>&1 & A=$!
-node tests/changed.mjs >"$T/b" 2>&1 & B=$!
-node tests/rounds.mjs >"$T/r" 2>&1 & E=$!
-node tests/tree.mjs >"$T/c" 2>&1 & C=$!
-node tests/shots.mjs >"$T/s" 2>&1 & G=$!
-wait $E || bad=1; cat "$T/r"; wait $A || bad=1; wait $B || bad=1; wait $C || bad=1; wait $G || bad=1; cat "$T/a" "$T/b" "$T/c" "$T/s"
-for e in game frontend flow noodles platformer clinic; do node skills/human-review-loop/scripts/check.mjs examples/$e/review/human-review.html >"$T/$e" 2>&1 & eval "P_$e=$!"; done
-for e in game frontend flow noodles platformer clinic; do eval "wait \$P_$e" || { bad=1; cat "$T/$e"; }; echo "$e: $(tail -1 "$T/$e")"; done
-rm -r "$T"; [ $bad = 0 ] && echo "all tests pass" || { echo "FAILED"; exit 1; }
+# All tests, silent and without a window: npm test. Needs Node 22.18+ and Chrome. The types and the page are checked too after "npm install".
+cd "$(dirname "$0")/.."; bad=0; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+# runs up to three at a time, because each starts a Chrome, and prints what failed
+go() { name=$1; shift; { "$@" >"$T/$name" 2>&1 </dev/null; echo $? >"$T/$name.code"; } & n=$((n + 1)); [ $((n % 3)) = 0 ] && wait; names="$names $name"; }
+done_() { wait; for t in $names; do if [ "$(cat "$T/$t.code")" = 0 ]; then echo "ok    $t"; else bad=1; echo "FAIL  $t"; grep -v "^ok " "$T/$t" | head -40; fi; done; names=; n=0; }
+n=0; names=
+sh examples/build.sh >"$T/examples" 2>&1 || { cat "$T/examples"; exit 1; }
+[ -d node_modules ] && { go types npm run --silent types; go page node page/build.ts --check; }
+go build node --test tests/build.test.ts; go loop node --test tests/loop.test.ts; go setup node --test tests/setup.test.ts
+for t in changed rounds tree shots serve film; do go $t node tests/$t.test.ts; done
+done_
+for e in game frontend flow noodles platformer clinic; do go "example-$e" node skills/human-review-loop/scripts/check.ts examples/$e/review/human-review.html; done
+done_
+[ $bad = 0 ] && echo "all tests pass" || { echo "FAILED"; exit 1; }

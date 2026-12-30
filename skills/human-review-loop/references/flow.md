@@ -16,7 +16,7 @@ For sign-up, checkout, onboarding, booking, support, a dialogue tree, a level pa
 - `text` says what they see, what they must know or have at hand, and what is saved.
 - Label every way out with what makes it happen: "Declined", "Skip", "Code is old".
 - `choice` is for decisions of the system or the person that have no screen of their own.
-- For an existing product, take the steps from the running product and the code, including the ways back that nobody drew. For an idea, draw simple screens: copy `assets/draft-screens.html`, write each screen as a few lines, and photograph it with `shots.mjs` at `draft-screens.html?s=<screen>`. Say on the page that they are drafts, and mark with `tag` which steps came from the user and which you added.
+- For an existing product, take the steps from the running product and the code, including the ways back that nobody drew. For an idea, draw simple screens: copy `assets/draft-screens.html`, write each screen as a few lines, and photograph it with `shots.ts` at `draft-screens.html?s=<screen>`. Say on the page that they are drafts, and mark with `tag` which steps came from the user and which you added.
 
 **Walk these paths before you show it**
 - Failure: declined, wrong code, no connection, no permission, sold out.

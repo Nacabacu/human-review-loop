@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="%%LANG%%">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,33 +7,6 @@
 <style>%%CSS%%</style>
 </head>
 <body>
-<div class="body">
-  <nav aria-label="Parts">
-    <button id="burger" type="button" aria-expanded="false" aria-controls="menu"><b id="where"></b><span>Menu</span></button>
-    <div id="menu">
-      <input id="find" type="search" placeholder="Search everything" aria-label="Search everything">
-      <div id="found" aria-live="polite"></div>
-      <div id="parts"></div>
-    </div>
-  </nav>
-  <main id="main" tabindex="-1"></main>
-</div>
-<div class="bar">
-  <p id="hint" role="status"></p>
-  <textarea id="answer" readonly aria-label="All your answers, ready to copy"></textarea>
-  <button id="next" type="button">Next open</button>
-  <button id="copy" type="button">Copy all</button>
-  <button id="clear" type="button">Clear</button>
-  <button id="back" type="button">Bring it back</button>
-</div>
-<dialog id="sure" aria-labelledby="sure-title"><h3 id="sure-title"></h3><p></p><div><button type="button" value="">Keep it</button><button type="button" value="yes">Clear</button></div></dialog>
-<dialog id="big" aria-labelledby="big-title">
-  <header><button type="button" id="prev">Previous</button><h3 id="big-title"></h3><button type="button" id="following">Next</button><button type="button" id="shut">Close</button></header>
-  <div id="views" class="chips"></div>
-  <div id="stage"></div>
-  <p id="aim">Click the picture to point at something.</p>
-  <div id="pins"></div>
-</dialog>
 <script type="application/json" id="data">%%DATA%%</script>
 <script type="application/json" id="media">%%MEDIA%%</script>
 <script>%%JS%%</script>

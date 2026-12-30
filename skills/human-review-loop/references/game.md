@@ -10,6 +10,7 @@ What usually needs a person: whether it looks right, sounds right, reads well an
 | Generations | What evolves, fuses or is crafted into what. `layout: tree`, one tree for each thing in the middle | The rules in the source code |
 | Screens | Every menu and state, in each language and shape (computer, tablet, phone) | A run that plays by itself and saves pictures |
 | Words | Buttons, dialogue, item texts. A table with one column for each language, in story order, with who speaks | Translation files |
+| Feel | Films of single actions: a jump, a hit, a card being played, winning. `videos`, with the numbers beside them (height, seconds) | `films` in `shots.json` or `phone.json`, or the engine's own movie writer |
 | Sound | Music, effects, voices, to play. Say when each is heard | Sound folder |
 | Numbers | Rules, prices, rewards, difficulty, win rates | Source code or balance tables |
 | Guide | How each system works, with a picture, in the order a player meets it | Design document, checked against the code |
@@ -19,7 +20,8 @@ What usually needs a person: whether it looks right, sounds right, reads well an
 | Documents | Design, balance, writing style, playtests, research | `docs/`, each with `file` |
 
 **Getting pictures**
-- Most engines can run without a window and still save pictures, or export a web build that `shots.mjs` can open. Godot's `--headless` draws nothing: export a copy for the web and open that in a windowless Chrome.
+- Most engines can run without a window and still save pictures, or export a web build that `shots.ts` can open. Godot's `--headless` draws nothing: export a copy for the web and open that in a windowless Chrome.
+- A game on a phone: `phone.ts` films the iOS Simulator or the Android Emulator. The feel of a game (frame rate, touch) can only be judged on a real phone: say so.
 - Never open windows or play sound on the user's computer without asking.
 - Work on a copy of the client for changes made only for the pictures. Use a private server and an empty or copied save file.
 - Wait until typing effects, fades and loading are over.

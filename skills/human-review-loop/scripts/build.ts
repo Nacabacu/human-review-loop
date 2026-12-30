@@ -1,0 +1,62 @@
+#!/usr/bin/env node
+// Builds the review page: one HTML file with everything in it, from one content file.
+//   node build.ts review/content.json                     writes review/human-review.html beside it
+//   node build.ts review/content.json -o somewhere.html
+//   node build.ts review/content.json --check             only checks the content, and whether the page is older than what it shows
+// The format is in references/format.md. Paths in the content file are relative to that file.
+// Needs only Node 22.18 or newer. With Chrome, Chromium or Edge, pictures become small WebP files; without one they go in as they are.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { escape, moment, readContent, sha, start, Stop, writeSafely } from './common.ts';
+import { Content } from './content.ts';
+import { itemsOf, putOnPage, remember, type Answered } from './rounds.ts';
+import type { PageData } from './types.ts';
+
+const ASSETS = join(import.meta.dirname, '../assets'), HELP = readFileSync(import.meta.filename, 'utf8').split('\n').slice(1, 7).map((l) => l.slice(3)).join('\n');
+
+/** What was saved after the page was built. Screenshots are only as new as the day they were taken: this can't see that the product has changed. */
+function newer(page: string, file: string, c: Content): string[] {
+  const rounds = join(c.base, 'rounds'), used = [file, ...[...c.media.jobs.values()].map((j) => j.file),
+    ...c.raw.parts.flatMap((p: any) => [p, ...(p.sections || [])]).filter((s: any) => s.file).map((s: any) => join(c.base, s.file)),
+    ...(existsSync(rounds) ? readdirSync(rounds).filter((f) => f.endsWith('.json')).map((f) => join(rounds, f)) : [])];
+  const built = statSync(page).mtimeMs; return [...new Set(used.filter((f) => existsSync(f) && statSync(f).mtimeMs > built).map((f) => relative(c.base, f)))].sort();
+}
+
+export async function build(file: string, { out, check = false }: { out?: string; check?: boolean } = {}): Promise<string> {
+  file = resolve(file); const base = dirname(file), content = readContent(file), c = new Content(content, base), { parts, media, errors, warnings } = c, page = resolve(out || join(base, 'human-review.html'));
+  const theme = c.theme(); if (!parts.length) errors.push('there is nothing to show');
+  c.ledger(!errors.length && !check);
+  try {
+    const now: Answered = errors.length ? { round: 1, news: '', marks: {} } : await putOnPage(parts, media, base, warnings);
+    for (const w of warnings) console.log('look at:', w);
+    if (errors.length) { console.log(errors.map((e) => 'WRONG: ' + e).join('\n')); throw new Stop('The page was not built'); }
+    const n = itemsOf(parts).length;
+    if (check) {
+      const late = existsSync(page) ? newer(page, file, c) : null; console.log(`the content is right: ${parts.length} parts, ${n} things`);
+      console.log(!late ? 'no page yet' : !late.length ? 'the page is as new as its content' : `the page is out of date. Newer than it: ${late.slice(0, 5).join(', ')}${late.length > 5 ? ` and ${late.length - 5} more` : ''}`); return page;
+    }
+    await media.run();
+    for (const i of itemsOf(parts)) for (const p of [...(i.pics || []), ...Object.values(i.options || {}).flatMap((o) => o.pic || [])]) if (p.src) Object.assign(p, media.info.get(p.src));
+    const order = [...new Set(parts.map((p) => p.group))]; parts.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    let code = sha(JSON.stringify([now.round, now.marks, parts]), 6); if (/^\d+$/.test(code)) code = 'f' + code.slice(1); // a name of digits only would lose its place in shown.json
+    const title = content.title || content.project + ': review', data: PageData = {
+      project: content.project, id: content.id || content.project.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '-').replace(/^-+|-+$/g, ''), title, lang2: content.lang2 || '',
+      intro: content.intro || '',
+      made: moment(), parts, round: now.round, news: now.news, code };
+    const safe = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c'), asset = (f: string) => readFileSync(join(ASSETS, f), 'utf8');
+    const fill: Record<string, string> = { LANG: escape(content.lang || 'en'), TITLE: escape(title), CSS: asset('page.css').replace(/%%(\w+)%%/g, (_, k) => theme[k]!), DATA: safe(data), MEDIA: safe(media.out), JS: asset('page.js') };
+    writeSafely(page, asset('page.html').replace(/%%(LANG|TITLE|CSS|DATA|MEDIA|JS)%%/g, (_, k) => fill[k]!)); remember(base, code, now.marks);
+    const size = statSync(page).size / 1e6; console.log(`${page}\n${parts.length} parts, ${n} things, ${Object.keys(media.out).length} files inside, ${size.toFixed(1)} MB`);
+    if (now.news) console.log(`round ${now.round}: ${now.news}`);
+    if (media.full) console.log(`look at: pictures went in at full size (${media.full})`);
+    if (size > 25) console.log('look at: over 25 MB is slow to send and to open on a phone. Lower maxSide or quality, or leave parts out');
+    return page;
+  } finally { await media.close(); }
+}
+
+if (import.meta.main) start(async () => {
+  const { values: v, positionals: [file] } = parseArgs({ allowPositionals: true, options: { out: { type: 'string', short: 'o' }, check: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
+  if (v.help || !file) { console.log(HELP); if (!file && !v.help) process.exitCode = 2; return; }
+  await build(file, { ...(v.out ? { out: v.out } : {}), check: !!v.check });
+});

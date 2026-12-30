@@ -1,0 +1,35 @@
+// The shapes that the scripts and the page share. What each field means is in references/format.md.
+export type Pic = { label: string; src: string | null; pixel?: number; back?: string; w?: number; h?: number; clear?: number; now?: number };
+export type Clip = { label?: string; src: string; loop?: boolean };
+export type Option = { text: string; pic?: Pic };
+export type Way = { to: string; label?: string };
+export type Said = { round: number; words: string[]; did: string; no?: number };
+export type Lost = { round: number; gone?: number; what?: string[]; was?: string[]; why: string };
+
+export type Item = {
+  id: string; name: string; name2?: string; text?: string; text2?: string; html?: string; tag?: string; tags?: string[];
+  pics?: Pic[]; videos?: Clip[]; sounds?: Clip[]; facts?: [string, unknown][]; colors?: [string, string][]; links?: { label: string; href: string }[];
+  options?: Record<string, Option>; advice?: string; why?: string; tick?: boolean; about?: string[]; cells?: unknown[]; head?: string;
+  kind?: 'start' | 'step' | 'choice' | 'end'; next?: Way[]; from?: string[]; auto?: number; print: string; own?: number;
+  // added by the rounds: what the person approved, what has changed since, what they asked for
+  yes?: number; lost?: Lost; said?: Said[]; see?: string[];
+};
+export type Tree = { of: string; note?: string; tags?: string[] };
+export type Section = {
+  id: string; name: string; intro?: string; items: Item[]; cols?: string[]; colLangs?: string[]; layout?: 'grid' | 'tree'; flow?: boolean;
+  gens?: string[]; trees?: Tree[]; refs?: string[]; lost?: number;
+};
+export type Part = { id: string; name: string; group: string; say: string; sections: Section[] };
+export type PageData = {
+  project: string; id: string; title: string; lang2: string; intro: string; made: string; parts: Part[]; round: number; news: string; code: string;
+};
+
+// What is kept in the project between two builds
+export type Kept = { label: string; sha: string; file: string; pixel?: boolean };
+export type Snapshot = { words: Record<string, any>; pics?: Kept[]; sounds?: Kept[]; videos?: Kept[]; own?: string };
+export type Approved = Snapshot & { round: number; date: string };
+export type Ask = {
+  id: string; name: string; said: string[]; decided?: string; late?: boolean; since?: number; was?: Snapshot; mark?: string; approved?: Approved;
+  did?: string; done?: boolean; see?: string[]; date?: string; closed?: { how: string; round: number; date: string };
+};
+export type Round = { round: number; date: string; page: string; asks: Ask[]; good: string[]; also: Record<string, string>; unchecked: string; text: string };

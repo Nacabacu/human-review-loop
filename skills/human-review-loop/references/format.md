@@ -38,7 +38,7 @@ Every item gets a Comment button. Only `id` and `name` are required (in a table:
 | `name`, `name2` | Title, and the title in the second language |
 | `text`, `text2`, `md` | One line; the same in the second language; or Markdown |
 | `pics` | `[{"label": "Before", "src": "a.png"}, …]`. `"src": null` shows black. `"pixel": true` keeps pixel art sharp. `"back": "#efe6d2"` is the color behind a transparent picture. Click for large, click again to point at a spot |
-| `videos`, `sounds` | `[{"label": "Play", "src": "hop.wav"}]`. `"loop": true` for music |
+| `videos`, `sounds` | `[{"label": "Play", "src": "hop.wav"}]`. `"loop": true` for music. A film of 3 to 15 seconds is enough for one action (`films` in `scripts/shots.ts` and `scripts/phone.ts` makes them) |
 | `facts` | `[["Cost", 3], ["Health", 5]]` |
 | `colors` | A palette: `[["Sea", "#2b7fa3"], ["Sand", "#ffe27a"]]`. Read it from the theme file, do not pick it from a screenshot |
 | `links` | `[{"label": "Open the page", "href": "http://localhost:3000/cart"}]`. A path to a file works too, as long as the page stays where it is |
@@ -46,7 +46,7 @@ Every item gets a Comment button. Only `id` and `name` are required (in a table:
 | `options`, `advice`, `why` | A question. `{"A": "text"}` or `{"A": {"text": "…", "pic": "a.png"}}`, your choice, and the reason |
 | `about` | What a comment can be about: `["Picture", "Name", "Numbers"]` |
 | `tag`, `tags` | A small note at the right; words to filter by |
-| `head` | In a table: a heading above this row |
+| `head` | In a table: a heading above this row. `pics` of a row stand below it: the screen where these words are, for example |
 | `from` | What this thing comes from: one id or a list. The parents may be in any part of the page. See Tree |
 | `print` | Normally left out. When a text, a picture or an option of an item changes, the page forgets its tick or answer and marks its comments as old, and the builder asks again for what was approved. Set it to your own version (`"2"`) when a new screenshot differs without meaning, such as an animation |
 
@@ -88,14 +88,14 @@ The map draws itself:
 
 ## What the builder adds by itself
 
-From the second round on (`scripts/answer.py` saved an answer), nothing of this is written in the content:
+From the second round on (`scripts/answer.ts` saved an answer), nothing of this is written in the content:
 
 - **Look here first**, a part in front of the others: what was approved and has changed since, then what was asked for, with "You said", "I did" and both pictures.
 - An approved thing that is unchanged loses its tick, gets the tag "Your yes, …" and is folded away in its part. It is counted.
 - **Decisions**, a list of every question that was answered on these pages: the answer, what became of it, and when. It is a part of its own in the last group to look up. If the content has a part with the id `decisions`, the list becomes its first tab.
 - An approved thing that is missing from the content comes back with its old picture, so that the person can say whether that is right.
 
-What counts as a change: names, texts, numbers, colors, options, pictures, sounds, films. Not: advice, tags, links, the order. With Pillow, pictures are compared by what can be seen; without it, by their bytes, so a picture that was only saved again counts as changed.
+What counts as a change: names, texts, numbers, colors, options, pictures, sounds, films. Not: advice, tags, links, the order. PNG pictures are compared by what can be seen, and other kinds too when there is a Chrome. A film that was recorded again counts as changed, because no two recordings are the same.
 
 | File in `review/` | |
 |---|---|
@@ -103,3 +103,4 @@ What counts as a change: names, texts, numbers, colors, options, pictures, sound
 | `approved.json` | What each approved thing looked like |
 | `kept/` | The pictures, sounds and films of both |
 | `shown.json` | What the last ten pages showed, so that a yes counts only for what was seen |
+| `.live/` | Only with `serve.ts`: the draft of the person, and an answer that was sent and not saved yet. Not for git |

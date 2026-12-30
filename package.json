@@ -1,0 +1,23 @@
+{
+  "name": "human-review-loop",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Only for working on the skill. Using it needs no packages.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "page": "node page/build.ts",
+    "types": "tsc --noEmit && svelte-check --tsconfig page/tsconfig.json --compiler-warnings state_referenced_locally:ignore --fail-on-warnings",
+    "test": "sh tests/run.sh"
+  },
+  "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^7.1.2"
+  }
+}

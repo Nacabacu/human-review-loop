@@ -1,0 +1,36 @@
+// The loop as the person sees it: answer, build again, accept one thing and send one back. node tests/rounds.test.ts
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chrome, nap } from '../skills/human-review-loop/scripts/chrome.ts';
+import { ok, run, test, type } from './lib.ts';
+
+let d = '';
+const go = (n: string, ...a: string[]) => run(n, join(d, 'content.json'), ...a), thing = (id: string, text: string) => ({ id, name: 'Thing ' + id, text, tick: true }), b = await chrome();
+const page = async (parts: object[]) => { writeFileSync(join(d, 'content.json'), JSON.stringify({ project: 'T', parts })); go('build.ts'); await b.go(join(d, 'human-review.html')); await nap(200); };
+const list = (...items: object[]) => ({ id: 'p', name: 'P', items }), rows = (v: string) => ({ id: 't', name: 'Rules', cols: ['Rule', 'Now'], items: [{ id: 'r1', cells: ['Lives', v], tick: true }, { id: 'r2', cells: ['Hops', '6'] }] });
+const press = (id: string, q: string) => b.js(`review.visit(review.items.get('${id}')); document.querySelector('#i-${id} ${q}').click()`), say = async (id: string, t: string) => { await press(id, '.talk'); await b.js(type(`document.querySelector('#i-${id} .say textarea')`, t)); };
+const text = () => b.js('review.answer().text'), send = async () => { writeFileSync(join(d, 'a.txt'), await text()); const o = go('answer.ts', join(d, 'a.txt')); await b.js(`document.getElementById('clear').click(); document.querySelector('#sure [value=yes]').click()`); await nap(50); return o; };
+const see = (q: string) => b.js(`document.querySelector(${JSON.stringify(q)})?.textContent || ''`), here = () => b.js(`document.querySelector('#where').textContent + ' ' + (document.querySelector('.here')?.dataset.i || '')`);
+await test(async (folder) => {
+  d = folder;
+  const D1 = { id: 'D1', name: 'Which?', options: { A: 'One', B: 'Two' }, advice: 'A' };
+  await page([list(D1, thing('x', 'a'), thing('y', 'a'), thing('z', 'a')), rows('3')]);
+  ok('a first page has no round on it', !(await see('.news')) && (await b.js('review.data.parts.length')) === 2);
+  await press('D1', '.pick input'); await press('x', '.good'); await press('y', '.good'); await press('r1', '.good'); await say('z', 'line one\n\nPlease change:\nline three');
+  await b.js('review.open(); ' + type(`document.getElementById('any')`, 'Looks good, P (1 of 1): z'));
+  let o = await send(); ok('the text is read back as it was written', /3 asked for, 3 approved/.test(o) && !/could not place/.test(o), o);
+  go('answer.ts', '--did', 'z', 'Longer now', '--did', 'D1', 'It is one', '--see', 'D1', 'z', '--not-done', 'any-1', 'I did not understand this');
+  await page([list(thing('x', 'CHANGED'), thing('y', 'a'), thing('z', 'b')), rows('5')]);
+  ok('the start says what happened', /Round 2\..*3 things: 2 done, 1 not done\. 2 things you approved have changed since\. 1 thing you approved is unchanged/.test(await see('.news')));
+  await b.js(`document.getElementById('next').click()`); ok('Next goes to what was approved and has changed', (await here()) === 'Look here first x');
+  ok('with the old words', /You approved this in round 1\. It has changed since: text\.\s*It wasa/.test(await see('#i-x .news'))); ok('a row of a table can be read there', /NowText|Now5/.test(await see('#i-r1 .facts')) && /It was3/.test(await see('#i-r1 .news')));
+  ok('what was asked and what was done stand together', /You saidline one\s+Please change:\s+line three\s*I didLonger now/.test(await see('#i-z .news'))); ok('a thing that was not done has its own button', (await see('#i-any-1 .good')) === 'Fine, leave it' && (await see('#i-z .talk')) === 'Still not right');
+  await b.js(`document.querySelector('#i-x .good').click(); review.flush(); document.getElementById('next').click()`); ok('then to the next one', (await here()) === 'Look here first r1');
+  await b.js(`review.open(review.data.parts.find((p) => p.id === 'p'))`); ok('what is approved and unchanged is folded away, but counted', !(await see('#i-y')) && /1 approved by you and unchanged/.test(await see('#main'))); await b.js(`document.querySelector('.unfold').click()`); ok('and can be shown', /Your yes/.test(await see('#i-y')));
+  await b.js(`document.querySelector('#i-y .talk').click()`); await press('r1', '.good'); await press('D1', '.good'); await press('any-1', '.good'); await say('z', 'still short');
+  const t = await text(); ok('the text says that it is asked again', /\[z\] P: Thing z \(still not right, asked in round 1\)/.test(t)); ok('and names its round and page', /\(round 2, page [0-9a-f]{6} of /.test(t));
+  o = await send(); ok('the second answer is kept', /Round 2 is saved: 1 asked for, 4 approved/.test(o)); go('answer.ts', '--did', 'z', 'Much longer');
+  await page([list(thing('x', 'CHANGED'), thing('y', 'a'), thing('z', 'c')), rows('5')]); ok('only the open thing is left', (await b.js(`review.data.parts[0].sections[0].refs.join()`)) === 'z'); await b.js('review.open(review.data.parts[0])'); ok('with everything that was said about it', /round 1.*Longer now.*round 2.*still short.*Much longer/s.test(await see('#i-z .news')));
+  await press('z', '.good'); await send(); await page([list(thing('x', 'CHANGED'), thing('y', 'a'), thing('z', 'c')), rows('5')]); ok('at the end nothing waits', (await b.js(`review.data.parts[0].id`)) === 'p' && /4 things you approved are unchanged/.test(await see('.news')) && (await b.js(`document.getElementById('next').hidden`)));
+  ok('no errors', !b.errors.length, b.errors);
+}, () => b.close());

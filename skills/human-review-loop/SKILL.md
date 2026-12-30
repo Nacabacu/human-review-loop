@@ -1,27 +1,43 @@
 ---
 name: human-review-loop
-description: 'Builds a review page, one HTML file where a person looks at everything in a project that needs a human eye (screens, art, before and after, words, sounds, numbers, flows, open decisions), and the project as it is now (design, all assets, plans, past decisions, documents), comments on anything, points at spots in pictures, and copies one text back into the chat. Works for any project, and is made for games, frontends and flow or UX design. Use it whenever the user wants to see, compare, approve or give feedback on many things at once, for example "show me all the images", "let me review the screens", "compare before and after", "a page where I can comment", "which of these designs", "map the user flow so I can check it", "human review", even if they do not say "review page". Also use it when the user pastes a text whose first line ends in "my review", with lines such as "Decided" and "Please change", because that is the answer from such a page. Not for code review of a diff or a pull request.'
+description: 'Builds a review page, one HTML file where a person looks at everything in a project that needs a human eye (screens, art, before and after, words, sounds, numbers, flows, open decisions), and the project as it is now (design, all assets, plans, past decisions, documents), comments on anything, points at spots in pictures, and sends one answer back. Works for any project, and is made for games, apps, frontends and flow or UX design. Sets itself up in a new or an existing project, and takes pictures and films of websites and of apps in the iOS Simulator or Android Emulator. Use it whenever the user wants to see, compare, approve or give feedback on many things at once, for example "show me all the images", "let me review the screens", "compare before and after", "a page where I can comment", "which of these designs", "map the user flow so I can check it", "human review", "set up human review in this project", "record a video of the app so I can check it", even if they do not say "review page". Also use it when the user pastes a text whose first line ends in "my review", with lines such as "Decided" and "Please change", because that is the answer from such a page. Not for code review of a diff or a pull request.'
 license: MIT
-compatibility: Python 3.9+. Node 22+ and Chrome, Chromium or Edge only for screenshots and the check. No packages, no network.
+compatibility: Node 22.18 or newer. Chrome, Chromium or Edge for screenshots, films, the check and small pages. Xcode or the Android SDK only for apps in a simulator. No packages, no network.
 ---
 
 # Human review loop
 
-Some things only a person can judge: whether a picture is good, a joke is funny, a flow makes sense. Asking about them one by one in a chat is slow, and a long list of files is worse. This skill puts all of it on one page. The person looks, chooses, ticks and comments, presses **Copy all**, and pastes one text into the chat. You act on that text.
+Some things only a person can judge: whether a picture is good, a joke is funny, a flow makes sense. Asking about them one by one in a chat is slow, and a long list of files is worse. This skill puts all of it on one page. The person looks, chooses, ticks and comments, and presses **Send** (or **Copy all**, and pastes one text into the chat). You act on that text.
 
-It has three parts: **building the page**, **keeping it up to date**, and **acting on the answer**. If the user has pasted a text that begins with "…: my review", go to [When the answer comes back](#when-the-answer-comes-back).
+It has four parts: **setting it up**, **building the page**, **keeping it up to date**, and **acting on the answer**. If the user has pasted a text that begins with "…: my review", go to [When the answer comes back](#when-the-answer-comes-back).
 
 For one or two pictures or a single question, skip the page and ask in the chat.
 
-## Building the page
+Scripts are in `scripts/` beside this file. Below, `SKILL` stands for the folder this file is in: use its full path, and run the commands from the project's folder. They are TypeScript, and Node 22.18 or newer runs them as they are: nothing to install or to compile. Chrome is for screenshots, films, the check, and for making pictures small.
 
-Scripts are in `scripts/` beside this file. Below, `SKILL` stands for the folder this file is in: use its full path, and run the commands from the project's folder. Needs Python 3.9 or newer (`python` instead of `python3` on Windows). Node 22 or newer and Chrome are only for screenshots and the check.
+## Setting it up in a project
+
+When the user asks to set this up, or when a page is wanted and there is none yet (no `review/content.json`, no `tools/review/`):
+
+```bash
+node SKILL/scripts/setup.ts            # only looks
+node SKILL/scripts/setup.ts --write    # also writes review/content.json, what to photograph, and review/refresh.mjs
+```
+
+It finds how the project is run, its screens, documents, pictures, sounds, texts and colors, and lists what it can't tell. **Find those answers in the project first**, then ask the person what is left, all in one message.
+
+- **An existing project:** tell the person in a few lines what you found and what you will leave out. The files it writes are only a start: go through every line with [step 2](#2-plan-the-parts) in mind, start the product, and take the pictures.
+- **A new project,** only an idea so far: ask what it is, who it is for and what must work first, unless the chat says so already. Fill in `review/idea.md` and `review/plan.md` from the person's own words, put every open choice under *Decide* with your advice, map the way through it, and draft the first screens ([references/flow.md](references/flow.md)). When something real exists, it takes the place of its draft, under the same id. So the page grows with the project.
+
+Then build, check and hand it over as below. From now on `node review/refresh.mjs` makes the page again. Offer once to add the lines for other chats ([below](#keeping-the-page-up-to-date)), and write them only after a yes.
+
+## Building the page
 
 If Chrome can't start here, for example because your tools run in a sandbox, ask for permission to run it outside. If that isn't possible, take the screenshots with a browser tool you have, build the page all the same, and tell the user that the check did not run.
 
 ### 1. Find out what needs a human eye
 
-Look at the project before you plan the page: its README and docs, what changed lately, what is unfinished, what you were unsure about in this conversation. If `review/content.json` or `tools/review/` exists, the page exists already: extend it, keep its ids, and first see how far it is behind ([Keeping the page up to date](#keeping-the-page-up-to-date)). If `review/rounds/` exists, run `answer.py review/content.json` to see what is still open.
+Look at the project before you plan the page: its README and docs, what changed lately, what is unfinished, what you were unsure about in this conversation. If `review/content.json` or `tools/review/` exists, the page exists already: extend it, keep its ids, and first see how far it is behind ([Keeping the page up to date](#keeping-the-page-up-to-date)). If `review/rounds/` exists, run `node SKILL/scripts/answer.ts review/content.json` to see what is still open.
 
 Then read the guide that fits. Take from it what this project has, and leave out the rest:
 
@@ -55,7 +71,15 @@ Nothing in the last two groups has a tick, and everything in them can be comment
 - **Show what the product really shows.** Take screenshots of the running product and read words and numbers from its source. A mock-up or a number from memory makes the person review something that does not exist. (Nothing built yet? Then draft screens are right, marked as drafts: see [flow.md](references/flow.md).)
 - **Write a small collecting script** in the project (`tools/review/`) when there are more than about 20 things, or when the page will be made again. It reads the sources and writes `content.json`. Typing it by hand goes out of date at the first change. For an idea there is no source to read, so there you write it by hand.
 - **Before and after** needs the old state. Take it from git, a backup, a folder with the old version, or the live version. Where there never was one, use `"src": null`: the page shows black and says "no picture".
-- **Work quietly.** Screenshots without a window, no sound, a private copy of any database, no paid calls. `node SKILL/scripts/shots.mjs review/shots.json` does this for web pages (how: top of that file). If the project has its own screenshot tool or Playwright, use that.
+- **Work quietly.** Screenshots without a window, no sound, a private copy of any database, no paid calls. If the project has its own screenshot tool or Playwright, use that. Otherwise:
+
+  | What | How (all fields: top of the file) |
+  |---|---|
+  | A web page | `node SKILL/scripts/shots.ts review/shots.json` |
+  | An app in the iOS Simulator or Android Emulator | `node SKILL/scripts/phone.ts review/phone.json`. It installs the app, opens each screen, and leaves the simulator as it was. Use a simulator of your own when others are running, and never a real phone unless the person names it |
+  | An action: a jump, a swipe, paying | `films` in either file: web pages take steps (tap, type, key, scroll), apps take a command that drives them, or you use the app while it films |
+
+- **Film what moves, photograph what stands still.** A film of 3 to 15 seconds for one action, in `videos` of its thing, beside the pictures. A film is kept until you say `--again <id>`, because no two recordings are the same: do that when the action has changed, and only then.
 - **Use the product while you are there.** Press the main button, fill in the form, compare the numbers in old and new. A form that sends nothing or a price that has changed matters more than a color, and no screenshot shows it.
 - **Leave out secrets and private data.** Use test accounts in screenshots: the page may be sent on.
 
@@ -77,7 +101,7 @@ What makes a page easy to answer:
 
 - **Ask only what the person must decide.** If you can find it out, do. If there is an obvious default in work that is yours to do, take it and list it with a tick.
 - **A question stands on its own**: how it is now, what each option leads to, your advice and why. Someone who opens the page next week has forgotten this chat.
-- **Show options as pictures** when they are about looks. You can draft one without touching the project: change the page's style in `run` of `shots.mjs`.
+- **Show options as pictures** when they are about looks. You can draft one without touching the project: change the page's style in `run` of `shots.json`.
 - **Repair only your own work.** If something is broken in what the user made, put it on the page with a drafted fix, and let them decide. Otherwise "new" shows something they have not made.
 - **Short, plain words**, in the language the user writes in. No file names, no internal terms.
 - **Say what is wrong and what you did not check.** A flaw you noticed belongs on the page next to the thing it is about.
@@ -86,17 +110,33 @@ What makes a page easy to answer:
 ### 5. Build, check, look
 
 ```bash
-python3 SKILL/scripts/build.py review/content.json
-node SKILL/scripts/check.mjs review/human-review.html <folder for pictures>
+node SKILL/scripts/build.ts review/content.json
+node SKILL/scripts/check.ts review/human-review.html <folder for pictures>
 ```
 
 The builder stops at mistakes and prints "look at:" for things that are probably wrong, such as a dead end in a flow. The check uses the page like a person at desktop and phone width. Its pictures show every part from top to bottom. Open them yourself: a check does not see that a screenshot shows a loading spinner or the wrong language.
 
-`review/human-review.html` and screenshots are large and can be made again, so keep them out of git unless the project does otherwise. Keep `content.json` or its script, `used-numbers.json`, `approved.json`, `shown.json`, `rounds/` and `kept/`: they are the memory of what the person said.
+`review/human-review.html` and screenshots are large and can be made again, so keep them out of git unless the project does otherwise. Keep `content.json` or its script, `used-numbers.json`, `approved.json`, `shown.json`, `rounds/` and `kept/`: they are the memory of what the person said. `review/.live/` keeps itself out of git.
 
 ### 6. Hand it over
 
-Give the link to the file and how to open it, what is on it in a few lines, how many things wait for an answer, and the way back: choose and comment, **Copy all**, paste here, **Clear**. Answers are kept in the browser they were written in. Do not publish the page anywhere unless the user asks.
+Say what is on it in a few lines and how many things wait for an answer. Then there are two ways, and the page itself is the same.
+
+**With Send**, when the person sits at the computer you work on:
+
+```bash
+node SKILL/scripts/serve.ts review/content.json --open
+```
+
+It prints an address that only this computer can open, waits until the person presses **Send**, saves the answer as the next round, prints it, and ends. Give the person that address, whole.
+
+- **Your tool wakes you when a command ends** (Claude Code: run it in the background): start it, give the address, end your turn. When it ends, go on with [When the answer comes back](#when-the-answer-comes-back). The round is saved already.
+- **It does not** (Codex and most others): either wait in the foreground, with `--minutes 9` if your commands have a time limit, and run it again when nothing was sent, or end your turn and ask the person to write "sent" here. Then run it once more: it finds what was sent.
+- Leave the server running between rounds. The open page shows the next round by itself after you build. What the person has written and not sent yet is kept in the project.
+
+**As a file**, when they are somewhere else, or you can't start a server: give the link to `review/human-review.html`. They choose and comment, press **Copy all**, paste the text here, and press **Clear**. Answers are kept in the browser they were written in.
+
+Do not publish the page anywhere unless the user asks.
 
 ## Keeping the page up to date
 
@@ -104,25 +144,25 @@ A page that shows last week's product makes the person review things that are go
 
 1. **Add the change** under *What I changed*, with a new number, a tick and one plain line. A change that was asked for on the page needs no such entry: say it with `--did`.
 2. **Bring the rest along**: new screenshots of what you touched, the guide, numbers, plans, decisions and documents that no longer fit.
-3. **Build and check.** Answers the person has not sent yet stay in their browser. Ask them to reload the page.
+3. **Build and check.** Answers the person has not sent yet stay. A page that was opened with `serve.ts` changes by itself. Otherwise ask them to reload it.
 
 Do this once when a piece of work is finished, not after each edit.
 
-**Make it one command.** For a page that will live on, write `tools/review/refresh` in the project: collect, take screenshots, build, check. Then the next agent does not have to find out how.
+**Make it one command.** `review/refresh.mjs` (from `setup.ts --write`) takes the pictures and builds. With your own collecting script, name it `review/make.ts` and it runs first. If the project keeps its tools elsewhere, write the command there. Then the next agent does not have to find out how.
 
 **Let the next chat know.** Other chats and agents don't read this file by themselves. Offer once to add this to the project's `AGENTS.md` (`CLAUDE.md` for Claude Code), and write it only after a yes:
 
 ```
 The review page is review/human-review.html. When a piece of work changes something a person can see,
-hear or read, add it to the page under "What I changed" and run tools/review/refresh.
+hear or read, add it to the page under "What I changed" and run: node review/refresh.mjs
 When a text beginning "…: my review" is pasted, use the human-review-loop skill.
 ```
 
-`build.py review/content.json --check` says whether the page is older than its content. It can't see that the product has changed since the screenshots were taken: for that, compare the date on the page with the latest commits.
+`build.ts review/content.json --check` says whether the page is older than its content. It can't see that the product has changed since the screenshots were taken: for that, compare the date on the page with the latest commits.
 
 ## When the answer comes back
 
-The text looks like this:
+It came through **Send** (`serve.ts` printed it, and has saved it as a round already) or was pasted. It looks like this:
 
 ```
 Pond Hop: my review
@@ -145,10 +185,10 @@ Not answered yet, so not a yes: C-beetle
 
 It can also have "Anything else:" (about the whole project), "About things that are no longer on the page:", and "Written before the last change, so maybe done already:", where you look first whether it still applies.
 
-**Before you change anything**, save the text exactly as it was pasted, and let the script keep it:
+**Before you change anything**, save a pasted text exactly as it is, and let the script keep it (after Send this is done):
 
 ```bash
-python3 SKILL/scripts/answer.py review/content.json review/answer.txt
+node SKILL/scripts/answer.ts review/content.json review/answer.txt
 ```
 
 This makes it a round (`review/rounds/1.json`), remembers what each approved thing looked like, and copies the pictures of now to `review/kept/`. New screenshots overwrite the old ones, so afterwards it is too late. It prints what is to do. Read its "look at:" lines: a yes to a page that is out of date is not saved, and a line it could not place is yours to read.
@@ -166,7 +206,7 @@ This makes it a round (`review/rounds/1.json`), remembers what each approved thi
 **Say what you did**, one line for each thing, in words the person understands:
 
 ```bash
-python3 SKILL/scripts/answer.py review/content.json --did C-frog "Its eyes are further apart" --did D1 "7 hops, for beginners only" --see D1 L3 --not-done L2 "The engine can't do this" --unchecked "Sound on a phone"
+node SKILL/scripts/answer.ts review/content.json --did C-frog "Its eyes are further apart" --did D1 "7 hops, for beginners only" --see D1 L3 --not-done L2 "The engine can't do this" --unchecked "Sound on a phone"
 ```
 
 `--see` names the thing on the page where the result of a decision can be seen. `--not-done` is honest and welcome. **You never close anything yourself**: the page shows "You said" beside "I did" with both pictures, and only the person's "Looks good" closes it.
@@ -180,4 +220,4 @@ python3 SKILL/scripts/answer.py review/content.json --did C-frog "Its eyes are f
 - Build. For each "the person approved this, and it has changed": if you did not mean to, put it back. If you did, say why with `--also ID "why"`. **Never build again with a new `print` or a new id to make such a line go away.**
 - Check, look.
 
-**Report by id** what is done, what is not and why, what else changed that was approved, and what you did not test. Give the link again, and ask the user to press **Clear** if they have not yet. In a new chat, `answer.py review/content.json` without anything else says what is still open.
+**Report by id** what is done, what is not and why, what else changed that was approved, and what you did not test. Then hand the page over again: run `serve.ts` once more for the next Send, or give the link and ask the user to press **Clear** if they have not yet. In a new chat, `answer.ts review/content.json` without anything else says what is still open.

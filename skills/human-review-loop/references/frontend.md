@@ -15,13 +15,23 @@
 | Documents | Brief, style guide, research | `docs/`, each with `file` |
 
 **Getting pictures**
-- `shots.mjs` takes a list of addresses, sizes and light or dark. `run` brings a page into its state: click, type, open the menu. `full` takes the whole page.
-- `shots.mjs` names pages that are wider than their window. That is nearly always a fault on phones.
+- `shots.ts` takes a list of addresses, sizes and light or dark. `run` brings a page into its state: click, type, open the menu. `full` takes the whole page.
+- `shots.ts` names pages that are wider than their window. That is nearly always a fault on phones.
 - One item for each page and size, with two pictures (before, after), so that a tick means one thing. The booking page on a phone is its own item.
 - For before and after, run the old version beside the new one (`git worktree add`, another port) with the same data, so that only your change differs.
 - A static site needs no server: `url` may be a path to a file, with `?…` too.
 - Use fixed test data and stop animations. Otherwise every new picture looks changed, and ticks are lost.
 - A `links` entry to the running page lets the person try it. Say that it needs the server.
+
+**Getting films**
+- For what moves: a menu that opens, a payment, dragging. `films` in `shots.json` taps, types and scrolls like a person, with a dot where the finger is. One action for each film.
+
+**An app on a phone**
+- `phone.ts` installs the build, opens each screen, and takes pictures and films in the iOS Simulator or the Android Emulator. Build for the simulator first.
+- Getting to a screen, the best way first: a deep link (`open`), a launch argument that a debug build understands (`args`), a UI test or Maestro flow (`run`), or your own taps with a simulator tool while it films. Adding a launch argument changes the project, so ask before you do that.
+- The iOS Simulator has no command for a tap. On Android, `run` can be `adb -s $DEVICE shell input tap 200 600`.
+- Name a simulator with `device` when more than one is running: another program may be using the others.
+- Push messages, camera, real payments and speed can't be judged in a simulator. Say so on the page.
 
 **Look before the person does**
 - Text that is cut off or overflows, at 390 pixels wide and in the longest language.

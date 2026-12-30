@@ -284,6 +284,12 @@
        "0.57 seconds"
       ]
      ],
+     "videos": [
+      {
+       "label": "Two jumps, and a few steps",
+       "src": "shots/feel/jump.mp4"
+      }
+     ],
      "links": [
       {
        "label": "Try it",

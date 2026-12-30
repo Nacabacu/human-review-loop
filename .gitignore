@@ -29,3 +29,4 @@ examples/clinic/review/kept/
 examples/clinic/review/approved.json
 examples/clinic/review/used-numbers.json
 examples/platformer/review/shots-*.json
+node_modules/
