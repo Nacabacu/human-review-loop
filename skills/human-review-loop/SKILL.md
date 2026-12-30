@@ -120,9 +120,9 @@ The builder stops at mistakes and prints "look at:" for things that are probably
 
 ### 6. Hand it over
 
-Say what is on it in a few lines and how many things wait for an answer. Then there are two ways, and the page itself is the same.
+Say what is on it in a few lines and how many things wait for an answer. **Always offer Send first**: the person presses one button and you have the answer. Tell them so: "Comment on anything, then press Send. It comes straight to me."
 
-**With Send**, when the person sits at the computer you work on:
+**With Send**, whenever the person sits at the computer you work on:
 
 ```bash
 node SKILL/scripts/serve.ts review/content.json --open
@@ -134,7 +134,7 @@ It prints an address that only this computer can open, waits until the person pr
 - **It does not** (Codex and most others): either wait in the foreground, with `--minutes 9` if your commands have a time limit, and run it again when nothing was sent, or end your turn and ask the person to write "sent" here. Then run it once more: it finds what was sent.
 - Leave the server running between rounds. The open page shows the next round by itself after you build. What the person has written and not sent yet is kept in the project.
 
-**As a file**, when they are somewhere else, or you can't start a server: give the link to `review/human-review.html`. They choose and comment, press **Copy all**, paste the text here, and press **Clear**. Answers are kept in the browser they were written in.
+**As a file**, only when they are somewhere else, or you can't start a server. The page is the same: give the link to `review/human-review.html`. They choose and comment, press **Copy all**, paste the text here, and press **Clear**. Answers are kept in the browser they were written in.
 
 Do not publish the page anywhere unless the user asks.
 
