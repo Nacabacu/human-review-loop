@@ -6,11 +6,11 @@
   import Words from './Words.svelte';
   const how = live ? 'Comment on anything, then press Send. Your agent gets all of it at once.' : 'Comment on anything, then press Copy and paste it into the chat.';
   const waiting = $derived(turns.reduce((n, p) => n + left(p), 0)), touched = $derived(turns.some((p) => left(p) < itemsOf(p).length)), again = D.round > 1, s = (n: number) => (n === 1 ? '' : 's');
-  const undone = turns.filter((p) => p.turn === 'done').flatMap(itemsOf).filter((i) => i.said!.at(-1)!.no || !i.said!.at(-1)!.did).length;
+  const told = turns.flatMap((p) => itemsOf(p).filter((i) => i.said).map((i) => ({ i, p }))), bad = told.filter(({ i }) => i.said!.at(-1)!.no || !i.said!.at(-1)!.did), undone = bad.length, front = bad.every(({ p }) => p.turn === 'done');
   const what = (p: Part, n: number) => ({ questions: `question${s(n)} only you can answer`, done: `thing${s(n)} you asked for`, changed: `thing${s(n)} ${asked(p) ? `that ${n === 1 ? 'was' : 'were'} fine` : 'you had approved'}, and ${n === 1 ? 'it has' : 'they have'} changed`, new: `new thing${s(n)} to look at` })[p.turn!];
   const fine = D.settled || [], asked = (p: Part) => itemsOf(p).some((i) => i.lost?.asked);
   const names = (p: Part) => { const l = p.sections.length > 1 ? p.sections.map((x) => x.name) : (left(p) ? itemsOf(p).filter(isOpen) : itemsOf(p)).map((i) => squeeze(i.name, 40)); return l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} more` : l.join(', '); };
-  const state = $derived(again ? (undone ? `I could not do ${undone} of the things you asked for. ${undone === 1 ? 'It comes' : 'They come'} first.` : fine.length || turns.some((p) => p.turn === 'done') ? 'What you asked for is done.' : 'Your last review is worked in.') : '');
+  const state = $derived(again ? (undone ? `I could not do ${undone} of the things you asked for.${front ? (undone === 1 ? ' It comes first.' : ' They come first.') : ''}` : fine.length || told.length ? 'What you asked for is done.' : 'Your last review is worked in.') : '');
 </script>
 <h1>{again ? `${D.project}: round ${D.round}` : D.title}</h1>
 <p class="intro lead">{state ? state + ' ' : ''}{#if again}{waiting ? `${waiting} thing${s(waiting)} wait${waiting === 1 ? 's' : ''} for you.` : 'Nothing is left for you to look at.'}{:else}<Words t={D.intro || how} />{/if}</p>

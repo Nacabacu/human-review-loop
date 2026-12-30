@@ -115,7 +115,7 @@ You need [Node](https://nodejs.org) 22.18 or newer, and Chrome, Chromium or Edge
 
 - **Nothing gets lost.** You answer everything at once, and it is saved before anything is changed. What you skipped is listed too, so silence never counts as a yes.
 - **What you approved stays approved.** It is folded away, so each round is shorter than the last. If it changes, it comes back first.
-- **You are not asked twice.** What you chose and what was done exactly as you said is only listed. Only what you have to see for yourself comes back.
+- **You are not asked twice.** What you chose and what was done exactly as you said is only listed. Only what you have to see for yourself comes back, and each subject only once.
 - **You have the last word.** Your agent can say "I did this", or "I couldn't, because". **Still not right** opens anything again.
 
 ## Three real situations

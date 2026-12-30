@@ -81,7 +81,7 @@ export function sides(i: Item): { list: Side[]; where: string[]; used: Set<numbe
   const list = [{ k: 'Now', text: '', pics: new Map() }, ...Object.entries(o).map(([k, x]) => ({ k, text: x.text, pics: new Map() }))] as Side[], used = new Set<number>(), of = (k: string) => list.find((s) => s.k === k)!, own = (i.pics || []).length;
   allPics(i).forEach((p, n) => {
     if (n >= own) { const s = of(p.label), first = [...list[0]!.pics.keys()][0] ?? ''; if (!s.pics.size) s.pics.set(list[0]!.pics.size === 1 ? first : '', { p, n }); return; }
-    const m = p.label.match(/^(?:(now|as it is now|today)|([A-Z]))\s*(?:[:.,)]\s*(.*))?$/i), s = m && (m[1] ? list[0] : list.find((x) => x.k === m[2])); if (!s || !p.src) return;
+    const m = p.label.match(/^(?:(now|as it is now|today)|([A-Z]))\s*(?:[:.,)]\s*(.*))?$/i), s = m && (m[1] ? list[0] : list.find((x) => x.k === m[2])); if (!s || !p.src || isBefore(p)) return; // what an answer of an older question looked like is no picture of this one
     const where = (m![3] || '').trim(); if (s.pics.has(where)) return; s.pics.set(where, { p, n }); used.add(n);
   });
   const full = list.filter((s) => s.pics.size); if (full.filter((s) => s.k !== 'Now').length < 2) return null;
@@ -121,7 +121,7 @@ for (const s of D.parts.flatMap((p) => p.sections)) if (s.layout === 'tree') {
 }
 
 // ---- what waits for the person, by what there is to do. Each thing is in one of these, once
-const kindOf = (i: Item): Kind | '' => (i.options ? 'questions' : i.settled && !i.lost ? '' : i.lost ? 'changed' : i.said ? 'done' : i.tick ? 'new' : '');
+const kindOf = (i: Item): Kind | '' => (i.options ? 'questions' : (i.settled || i.joined) && !i.lost ? '' : i.lost ? 'changed' : i.said ? 'done' : i.tick ? 'new' : '');
 const KINDS: [Kind, string, string][] = [['questions', 'Questions', 'Only you can decide these.'], ['done', 'Done for you', 'You asked for these, and only you can say whether they are right now.'],
   ['changed', 'Changed again', 'These were fine, and something is different now. Those that nobody has explained come first.'], ['new', 'New to look at', 'You have not said anything about these yet.']];
 const inOrder = [...(round ? round.sections[0]!.items : []), ...items.values()].filter((i, n, l) => l.indexOf(i) === n);

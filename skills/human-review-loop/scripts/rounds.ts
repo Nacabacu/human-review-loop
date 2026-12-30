@@ -158,19 +158,49 @@ function listDecisions(parts: Part[], done: Round[], media: Media, base: string)
   parts.push({ id: 'decisions', name: 'Decisions', group: parts.filter((p) => !waits(p)).at(-1)?.group || 'Behind it', say: 'What you have decided so far.', sections: [mine] });
 }
 
+const MEDIA = /^(pictures?|sound|film)$/;
 /** Whoever chose or asked has said what they want, so a thing that was done needs no second yes. It only comes back when there is something new to judge:
  *  it was not done, it was asked for before and was wrong, nobody has seen its new picture, sound or film, nothing shows that it was done, or the agent wants a look. */
 function needsNoYes(a: Ask, i: Item | undefined, times: number, now: string | undefined, media: Media): boolean {
   if (!a.did || a.done === false || a.look || (i?.options && (!a.decided || a.mark !== now))) return false; // new options are a new question
   if (a.decided && a.said.length < 2) return true; if (times > 1) return false; if (!i || !a.was) return true;
-  const [what] = differences(a.was, i, media); if (what.some((w) => /^(pictures?|sound|film)$/.test(w))) return false;
+  const [what] = differences(a.was, i, media); if (what.some((w) => MEDIA.test(w))) return false;
   return !!(what.length || a.see?.length || a.decided);
+}
+
+/** The things that wait anyway and show what became of this comment. It is shown there, so that one subject waits once. A plain choice is done and needs no place. */
+function joins(k: string, a: Ask, here: Map<string, Item>, media: Media): Item[] {
+  const i = here.get(k); if (!a.did || (a.decided && a.said.length < 2 && a.done !== false && !a.look) || i?.options) return [];
+  const all = (a.see || []).flatMap((x) => { const t = here.get(x); return t && x !== k && !t.yes && !t.joined && asksFor(t) && (!t.said || (!!t.said.at(-1)!.did && !!t.said.at(-1)!.no === (a.done === false))) ? [t] : []; });
+  // a new picture of its own has to be looked at as well, unless a question about it is still open
+  if (i && a.was && !all.some((t) => t.options) && differences(a.was, i, media)[0].some((w) => MEDIA.test(w))) return []; return all;
+}
+/** Its own name, without the part of the page it stood in. */
+const nameOf = (k: string, a: Ask): string => a.was?.words.name || a.name || k;
+/** Adds a comment about the same subject to what a thing shows already. of: its name, needed when there are several. */
+function addSaid(t: Item, line: Said[], of: string, names: Map<Item, string>): void {
+  const old = t.said, was = names.get(t) || t.name; names.set(t, of); if (!old) { t.said = line; return; }
+  const a = old.at(-1)!, b = line.at(-1)!, name = (s: Said, n: string): Said => (old.length && !joinedTwice.has(s) ? { ...s, words: s.words.map((w) => `${n}: ${w}`), did: `${n}: ${s.did}` } : s), [x, y] = [name(a, was), name(b, of)];
+  const both: Said = { ...x, round: Math.max(x.round, y.round), words: [...x.words, ...y.words], did: `${x.did}\n${y.did}`, ...(x.spots || y.spots ? { spots: [...(x.spots || []), ...(y.spots || [])] } : {}), ...(x.was || y.was ? { was: [...(x.was || []), ...(y.was || [])] } : {}) };
+  joinedTwice.add(both); t.said = [...[...old.slice(0, -1), ...line.slice(0, -1)].sort((p, q) => p.round - q.round), both];
+}
+const joinedTwice = new WeakSet<Said>();
+
+const DULL = new Set('the and for you your like want how what which should does this that with are is it its do of to in on a an i we our be can now new look looks'.split(' '));
+const wordsIn = (t: string) => new Set((t.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || []).filter((w) => w.length > 1 && !DULL.has(w)));
+/** Two things that both wait and look like one subject, although nothing links them: nearly the same name, or the same new picture. */
+function twins(asked: Item[], waiting: Item[], media: Media): string[] {
+  const pics = (i: Item) => new Set([...(i.pics || []).filter((p) => p.src && (!p.tag || p.now)).map((p) => media.sha(p.src!)), ...Object.values(i.options || {}).flatMap((o) => (o.pic?.src ? [media.sha(o.pic.src)] : []))]), seen = new Map(waiting.map((w) => [w, [wordsIn(w.name), pics(w)] as const]));
+  return asked.flatMap((i) => {
+    const [name, own] = [wordsIn(i.name), pics(i)];
+    return waiting.flatMap((w) => { if (w === i || asked.includes(w)) return []; const [n, p] = seen.get(w)!, both = [...name].filter((x) => n.has(x)).length, few = Math.min(name.size, n.size); return (few > 1 && both / few >= .8) || [...own].some((s) => p.has(s)) ? [`${i.id} and ${w.id} look like the same subject, and both wait for the person. Is it one? Say where it goes on: answer.ts ... --see ${i.id} ${w.id}. Or give ${i.id} itself the "options" and take ${w.id} out`] : []; });
+  });
 }
 
 export type Answered = { round: number; news: string; unchecked: string; marks: Record<string, string>; settled: Settled[] };
 
 /** In shown.json: what the page listed as done. The next answer closes it, unless it says something else about it. */
-export const DONE = 'done ';
+export const DONE = 'done ', JOINED = 'joined ';
 /** Marks what was approved, reopens what has changed since, and puts everything that waits for the person in front. */
 export async function putOnPage(parts: Part[], media: Media, base: string, warnings: string[]): Promise<Answered> {
   const done = readRounds(base); listDecisions(parts, done, media, base);
@@ -178,6 +208,8 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
   const now = new Map([...here].map(([k, i]) => [k, mark(i, media)]));
   await media.compareFirst([...Object.entries(yes), ...[...asks].filter(([, [, a]]) => a.was).map(([k, [, a]]): [string, Snapshot] => [k, a.was!])]
     .flatMap(([k, s]) => (here.has(k) ? (s.pics || []).flatMap((o) => pictures(here.get(k)!, media).map((n): [Kept, string] => [o, n.key])) : [])));
+  /** What a thing looked like in the rounds before the last one. */
+  const old = (all: [Round, Ask][], line: Said[], spots: ReturnType<typeof spotsOf>[], k: string) => all.slice(0, -1).forEach(([, b], n) => { const l = b.was?.pics || [], o = l.find((x) => spots[n]!.has(x.sha)) || l.at(-1), pic = o && keptPic(o, o.label, media, base, k), pins = o && spots[n]!.get(o.sha); if (pic) line[n]!.pic = { ...pic, ...(pins ? { pins } : {}) }; });
   const first: string[] = [], asked: string[] = [], extra: Item[] = [], settled: Settled[] = []; let quiet = 0;
 
   for (const [k, a] of Object.entries(yes)) {
@@ -198,11 +230,25 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
     if (!why) warnings.push(`${k}: ${a.asked ? `this was done as the person asked in round ${a.asked}` : `the person approved this in round ${a.round}`}, and it has changed since (${what.join(', ')}). Not on purpose? Put it back${kept ? ` (review/${kept})` : ''}. On purpose? Say why with: answer.ts ... --also ${k} "why"`);
   }
 
-  for (const [k, [r, a]] of asks) {
-    const all = done.flatMap((x) => (x.round >= (a.since ?? r.round) ? x.asks.filter((b) => b.id === k).map((b): [Round, Ask] => [x, b]) : [])), line = all.map(([x, b]) => wordsOf(x, b)), print = sorted(line), spots = line.map((s, n) => spotsOf(s, all[n]![1], all[n - 1]?.[1].was || all[n]![1].approved)); let i = here.get(k);
+  const joined = new Map<string, Item[]>(), names = new Map<Item, string>(), place: string[] = [], alone: Item[] = [], linked = (a: Ask) => +!!a.see?.length; // what may join another thing comes last, when it is known which of them wait
+  for (const [k, [r, a]] of [...asks].sort(([, [, a]], [, [, b]]) => linked(a) - linked(b))) {
+    const all = done.flatMap((x) => (x.round >= (a.since ?? r.round) ? x.asks.filter((b) => b.id === k || a.same?.includes(b.id)).map((b): [Round, Ask] => [x, b]) : [])), line = all.map(([x, b]) => wordsOf(x, b)), print = sorted(line), spots = line.map((s, n) => spotsOf(s, all[n]![1], all[n - 1]?.[1].was || all[n]![1].approved)); let i = here.get(k);
+    const at = joins(k, a, here, media);
+    if (at.length) {
+      const before = a.was && i ? differences(a.was, i, media)[1] : []; if (before.length) line.at(-1)!.was = before;
+      old(all, line, spots, k); joined.set(k, at); asked.push(k);
+      for (const t of at) {
+        const n = t.said?.at(-1)?.spots?.length || 0, own = structuredClone(line); own.at(-1)!.spots?.forEach((s) => (s.n += n));
+        ring(t, a, new Map([...spots.at(-1)!].map(([id, p]) => [id, p.map(([x, y, m]) => [x, y, m + n])])), media, base); for (const p of t.pics || []) if (p.tag && !p.now && /^[A-Z]$/.test(p.pair || '')) p.pair = `The old ${p.pair}`; // not the A of this question
+        addSaid(t, own, nameOf(k, a), names);
+        const more = (a.see || []).filter((x) => here.has(x) && x !== t.id && !at.includes(here.get(x)!)); if (more.length) t.see = [...new Set([...(t.see || []), ...more])];
+        t.print = sha(t.print + print, 8); if (!place.includes(t.id)) place.push(t.id);
+      }
+      if (i) { i.said = line; i.see = at.map((t) => t.id); i.joined = i.see; delete i.tick; i.print = sha(i.print + print, 8); } continue;
+    }
     if (needsNoYes(a, i, all.length, now.get(k), media)) {
       const home = i ? k : here.has('decided-' + k) ? 'decided-' + k : '', see = (a.see || []).filter((x) => here.has(x) && x !== home), words = a.said.map((w) => w.replace(SPOT, '$4').replace(/^About: .*$/, '').replace(a.decided ? /^[A-Z]: / : /(?!)/, '')).filter(Boolean).join('\n');
-      settled.push({ of: k, name: a.name || k, said: words, did: a.did!, ...(home ? { id: home } : {}), ...(see.length ? { see } : {}) }); if (!i) continue;
+      settled.push({ of: k, name: nameOf(k, a), said: words, did: a.did!, ...(home ? { id: home } : {}), ...(see.length ? { see } : {}) }); if (!i) continue;
       if (i.options) { warnings.push(`${k}: answered in round ${r.round}, and still a question on the page. Take it out of the content`); delete i.options; delete i.advice; }
       const [, was] = a.was ? differences(a.was, i, media) : [[], []]; if (was.length) line.at(-1)!.was = was;
       ring(i, a, spots.at(-1)!, media, base); if (see.length) i.see = see; delete i.tick; Object.assign(i, { said: line, settled: 1, yes: r.round }); i.tag ||= `As you asked, ${day(a.date || r.date)}`; i.print = sha(i.print + print, 8); continue;
@@ -226,11 +272,12 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
     }
     if (a.see) i.see = a.see.filter((x) => here.has(x));
     ring(i, a, spots.at(-1)!, media, base);
-    all.slice(0, -1).forEach(([, b], n) => { const l = b.was?.pics || [], o = l.find((x) => spots[n]!.has(x.sha)) || l.at(-1), pic = o && keptPic(o, o.label, media, base, k), pins = o && spots[n]!.get(o.sha); if (pic) line[n]!.pic = { ...pic, ...(pins ? { pins } : {}) }; });
-    i.said = line; if (a.did) i.tick = true;
+    old(all, line, spots, k);
+    i.said = line; if (i.options) delete i.tick; else if (a.did) i.tick = true; alone.push(i); place.push(k);
     i.print = sha(i.print + print, 8); asked.push(k); // made of the words as they were saved, so that a new look of the page takes no answer away
   }
-  const rank = (k: string) => { const a = asks.get(k)![1]; return (a.done !== false ? 2 : 0) + (a.did ? 1 : 0); }; asked.sort((a, b) => rank(a) - rank(b));
+  const all = new Map([...here, ...extra.map((i): [string, Item] => [i.id, i])]), rank = (k: string) => { const s = all.get(k)!.said!.at(-1)!; return (s.no ? 0 : 2) + (s.did ? 1 : 0); }; place.sort((a, b) => rank(a) - rank(b));
+  warnings.push(...twins(alone, [...here.values()].filter((i) => asksFor(i) && !i.yes), media));
 
   const things = (n: number) => `${n} thing${n === 1 ? '' : 's'}`, said: string[] = [];
   const total = asked.length + settled.length;
@@ -241,11 +288,11 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
   if (first.length) said.push(`${things(first.length)} you approved ${first.length === 1 ? 'has' : 'have'} changed since.`);
   if (quiet) said.push(`${things(quiet)} you approved ${quiet === 1 ? 'is' : 'are'} unchanged and folded away.`);
   const skipped = done.at(-1)?.unchecked; if (skipped) said.push(`Not checked: ${skipped.replace(/\.+$/, '')}.`);
-  if (first.length || asked.length) parts.unshift({
+  if (first.length || place.length) parts.unshift({
     id: 'this-round', name: 'Look here first', group: parts.find(waits)?.group || 'Your turn', say: 'What you approved and has changed, and what you asked for.',
-    sections: [{ id: 'all', name: 'Look here first', items: extra, refs: [...first, ...asked], lost: first.length }],
+    sections: [{ id: 'all', name: 'Look here first', items: extra, refs: [...new Set([...first, ...place])], lost: first.length }],
   });
-  return { round: (done.at(-1)?.round || 0) + 1, news: said.join(' '), unchecked: skipped || '', settled, marks: { ...Object.fromEntries([...now].filter(([k]) => here.get(k)!.tick)), ...Object.fromEntries(settled.map((s) => [DONE + s.of, now.get(s.of) || 'gone'])) } };
+  return { round: (done.at(-1)?.round || 0) + 1, news: said.join(' '), unchecked: skipped || '', settled, marks: { ...Object.fromEntries([...now].filter(([k]) => here.get(k)!.tick)), ...Object.fromEntries(settled.map((s) => [DONE + s.of, now.get(s.of) || 'gone'])), ...Object.fromEntries([...joined].map(([k, l]) => [JOINED + k, l.map((t) => t.id).join(' ')])) } };
 }
 
 const CODE = /(?<![\p{L}\p{N}_/#.@-])[A-Z]{1,2}\d+(?![\p{L}\p{N}_]|[-.]\p{N})/gu;
