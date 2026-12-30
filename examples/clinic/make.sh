@@ -12,7 +12,7 @@ state 2
 node $K/answer.ts content.json --did D1 "Booking stops there. The client sees the number, a red button to call, and what to do on the way." --see D1 P-urgent --did P-when "Each time is more than twice as high now." --did P-today "A yellow mark beside the name says it." --did W-cancel "This one and every other Spanish text says usted now." \
   --also W-booked "It said tú as well." --unchecked "The Spanish texts, by someone who speaks it at home"
 node $K/build.ts content.json; cp human-review.html page-2.html
-node ../../answer.ts page-2.html '{"pick": {"D2": "A"}, "good": ["D1", "P-today", "W-cancel", "W-booked", "P-urgent", "W-remind", "W-urgent"],
+node ../../answer.ts page-2.html '{"pick": {"D2": "A"}, "good": ["P-today", "W-booked", "P-urgent", "W-remind", "W-urgent"],
   "say": {"P-when": "Large enough, but now I see only three. Show the whole morning", "N-rabies": "It is €48. Why did this change?"}}' > answer-2.txt
 node $K/answer.ts content.json answer-2.txt
 state 3

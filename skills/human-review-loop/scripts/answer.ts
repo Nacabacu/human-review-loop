@@ -5,15 +5,17 @@
 //   node answer.ts review/content.json --did C-frog "Its eyes are further apart"
 //   node answer.ts review/content.json --not-done L2 "The engine can't do this. The nearest thing would be ..."
 //   node answer.ts review/content.json --see D1 L3                   the result of D1 can be seen at L3
+//   node answer.ts review/content.json --look C-frog                 you had to guess, so the person should look at it once more
 //   node answer.ts review/content.json --also L1 "Same frog here"    why a thing changed that nobody asked for
 //   node answer.ts review/content.json --unchecked "Sound on a phone"
 // All of these can be given more than once in one call. Without any of them it says what is still open.
-// Only the person closes a thing, by "Looks good" in the next text. There is no command for it.
+// There is no command that closes a thing. What was done exactly as asked is listed on the next page, and closes with the next text if the person says nothing
+// against it. What only they can judge, such as a new picture, comes back and waits for their "Looks good".
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { load, readContent, readText, save, start, Stop, today, sayUnread } from './common.ts';
 import { Content, ID } from './content.ts';
-import { itemsOf, keep, mark, openAsks, readRounds } from './rounds.ts';
+import { DONE, itemsOf, keep, mark, openAsks, readRounds } from './rounds.ts';
 import type { Approved, Ask, Round } from './types.ts';
 
 const HEAD = /^(Decided:|Please change:|Written before the last change, so maybe done already:|Anything else:|About things that are no longer on the page:|Looks good, .*\(\d+ of \d+\): .*|Not answered yet, so not a yes: .*)\s*$/;
@@ -87,6 +89,13 @@ export async function take(file: string, text: string): Promise<void> {
     }
     close(k, 'accepted'); good.push(k);
   }
+  // the page listed these as done, and the person had nothing against it
+  for (const [k, [first]] of asks) {
+    const seen = marks?.[DONE + k], i = here.get(k); if (!seen || asks.get(k)![1].closed) continue;
+    if (fresh.some((a) => a.id === 'decided-' + k)) { close(k, 'asked again'); continue; }
+    if (i && seen !== mark(i, media)) continue; // it has changed since that page, so it is looked at again when the next one is built
+    if (i && !i.options) yes[k] = { ...keep(i, media, base), round: n, date, asked: first.round }; close(k, 'done as asked');
+  }
   for (const x of r.lost) notes.push(`could not place this line, so read it yourself: "${x}"`);
   for (const d of done) save(join(base, `rounds/${d.round}.json`), d);
   save(join(base, `rounds/${n}.json`), { round: n, date, page: r.page, asks: fresh, good, also: {}, unchecked: '', text: text.trim() + '\n' } satisfies Round);
@@ -98,18 +107,19 @@ export async function take(file: string, text: string): Promise<void> {
 
 function status(base: string): void {
   const asks = openAsks(readRounds(base));
-  for (const [k, [r, a]] of asks) console.log(`${a.did ? 'waits for the person' : 'TO DO'}: ${k} (round ${r.round}, ${a.name}): ${a.said.map((w) => w.replaceAll('\n', ' ')).join(' / ')}${a.did ? ` → ${a.done === false ? 'NOT DONE: ' : ''}${a.did}` : ''}`);
+  for (const [k, [r, a]] of asks) console.log(`${a.did ? 'done' : 'TO DO'}: ${k} (round ${r.round}, ${a.name}): ${a.said.map((w) => w.replaceAll('\n', ' ')).join(' / ')}${a.did ? ` → ${a.done === false ? 'NOT DONE: ' : ''}${a.did}` : ''}`);
   console.log(`${asks.size} open, ${Object.keys(load(join(base, 'approved.json'), {})).length} approved`);
 }
 
 const PAIRS = ['--did', '--not-done', '--see', '--also'];
 export async function main(args: string[]): Promise<void> {
-  const [file, ...rest] = args, HELP = readFileSync(import.meta.filename, 'utf8').split('\n').slice(1, 11).map((l) => l.slice(3)).join('\n');
+  const [file, ...rest] = args, HELP = readFileSync(import.meta.filename, 'utf8').split('\n').slice(1, 12).map((l) => l.slice(3)).join('\n');
   if (!file || args.includes('--help') || args.includes('-h')) { console.log(HELP); return; }
   const base = dirname(resolve(file)), work: [string, string, string][] = []; let text = '', unchecked: string | null = null;
   while (rest.length) {
     const a = rest.shift()!;
     if (PAIRS.includes(a)) { const [k, w] = rest.splice(0, 2); if (k === undefined || w === undefined) throw new Stop(`${a} needs an id and ${a === '--see' ? 'another id' : 'words'}`); work.push([a, k, w]); }
+    else if (a === '--look') { const k = rest.shift(); if (!k) throw new Stop('--look needs an id'); work.push([a, k, '-']); }
     else if (a === '--unchecked') { unchecked = rest.shift() ?? null; if (unchecked === null) throw new Stop('--unchecked needs words'); }
     else if (a.startsWith('--') || text) throw new Stop(`${a} is not known here. See --help`);
     else text = a;
@@ -126,6 +136,7 @@ export async function main(args: string[]): Promise<void> {
     const ask = asks.get(k)?.[1];
     if (a === '--also') done.at(-1)!.also[k] = w;
     else if (a === '--see') ask!.see = [...new Set([...(ask!.see || []), w])];
+    else if (a === '--look') ask!.look = true;
     else Object.assign(ask!, { did: w, done: a === '--did' });
   }
   if (unchecked !== null) done.at(-1)!.unchecked = unchecked;

@@ -38,7 +38,7 @@
 {:else if s.flow && narrow}<Way {s} />
 {:else}
   {#key s.key}<Rest {list} />{/key}
-  {#if foldable}<p class="count">{yes.length} approved by you and unchanged. <button type="button" class="small unfold" onclick={() => filter(s, { yes: !f.yes })}>{f.yes ? 'Fold away' : 'Show'}</button></p>{/if}
+  {#if foldable}<p class="count">{yes.length} {yes.some((i) => i.settled) ? 'fine' : 'approved by you'} and unchanged. <button type="button" class="small unfold" onclick={() => filter(s, { yes: !f.yes })}>{f.yes ? 'Fold away' : 'Show'}</button></p>{/if}
   {#if s.items.length > 8 && !tiles && list.length < s.items.length}<p class="count">{list.length ? `${list.length} of ${s.items.length}` : fold ? 'Nothing else here.' : 'Nothing here. Press All to see everything.'}</p>{/if}
   {#if s.cols}<Rows {s} list={list.slice(0, view.limit)} all={list} />
   {:else if tiles}<Tiles list={list.slice(0, view.limit)} all={list} />

@@ -12,7 +12,7 @@
   import { codesIn, talking, view, visit } from './view.svelte.ts';
   // which: the name of its generation, when it stands beside its tree. The pictures come first there
   let { i, which = '' }: { i: Item; which?: string } = $props();
-  const saying = $derived(talking.has(i.id) || !!said(i) || !!topics(i).length || !!reasons(i).length || !!spot(i)), approved = $derived(!!i.yes && /^Your yes/.test(i.tag || '')), code = $derived(!i.auto && i.id.length < 20 ? codeOf(i) : ''), side = $derived(sides(i)), was = $derived(sent(i));
+  const saying = $derived(talking.has(i.id) || !!said(i) || !!topics(i).length || !!reasons(i).length || !!spot(i)), approved = $derived(!!i.yes && /^(Your yes|As you asked)/.test(i.tag || '')), code = $derived(!i.auto && i.id.length < 20 ? codeOf(i) : ''), side = $derived(sides(i)), was = $derived(sent(i));
   const plain = $derived((i.pics || []).map((_, n) => n).filter((n) => !side?.used.has(n))); // the pictures of a question that belong to no answer
   // After a comment the proof comes first: the pictures the person pointed at, or else all that changed. The rest is folded away, and says so
   const placed = $derived(paired(i.pics || [])), pointed = $derived([...placed.pairs, ...placed.rest.map((x) => [x])].filter((l) => l.some(({ p }) => p.pins))), proof = $derived(which || !i.said ? [] : pointed.length ? pointed : placed.pairs), first = $derived(new Set(proof.flat().map(({ n }) => n)));

@@ -19,7 +19,7 @@ Or tell your agent: "Install the skill at github.com/Nacabacu/human-review-loop.
 | You are making | What happens in a chat | What happens here |
 |---|---|---|
 | **A game** | You ask for a faster jump. Level 4, which you had approved, can't be finished any more. Nobody tells you. | Level 4 comes back to the top: "You approved this. It has changed since." |
-| **An app** | You write nine comments about twelve screens. Seven get done. You find out later. | Every comment comes back with what was done about it, and the old picture beside the new one. |
+| **An app** | You write nine comments about twelve screens. Seven get done. You find out later. | Every comment is on the next page with what was done about it. New pictures stand beside the old ones. |
 | **A website** | "The button on the second page, no, the other one." | You click on the button. |
 
 Tests can tell your agent whether the code runs. Only you can tell it whether the gull looks mean enough.
@@ -56,7 +56,7 @@ When a jump, a flip or a transition changes, the films of before and after play 
 
 ![The page with the Send button, and below it the same comments as your agent receives them.](docs/send.png)
 
-Your last comment comes back first: what you said, what was done, and the old picture beside the new one, with a ring where you pointed. Still not right? Tap the place, tap a reason, and send it back.
+A new picture comes back first: what you said, what was done, and the old picture beside the new one, with a ring where you pointed. Still not right? Tap the place, tap a reason, and send it back.
 
 ![A level of a game before and now. A ring marks the crab that the comment was about. Below are the picture to tap, and buttons such as "Not fixed" and "Too small".](docs/again.png)
 
@@ -115,7 +115,8 @@ You need [Node](https://nodejs.org) 22.18 or newer, and Chrome, Chromium or Edge
 
 - **Nothing gets lost.** You answer everything at once, and it is saved before anything is changed. What you skipped is listed too, so silence never counts as a yes.
 - **What you approved stays approved.** It is folded away, so each round is shorter than the last. If it changes, it comes back first.
-- **You have the last word.** Your agent can say "I did this", or "I couldn't, because". Only your **Looks good** closes something.
+- **You are not asked twice.** What you chose and what was done exactly as you said is only listed. Only what you have to see for yourself comes back.
+- **You have the last word.** Your agent can say "I did this", or "I couldn't, because". **Still not right** opens anything again.
 
 ## Three real situations
 

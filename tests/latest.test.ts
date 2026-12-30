@@ -17,7 +17,7 @@ await test(async (d) => {
   await b.size(1180, 900); art('e.png', 10); art('l.png', 60);
 
   await page(); await press('.talk'); ok('the first comment has quick reasons too, but none about a time before', JSON.stringify(await texts('.again .chips button')) === '["Too small","Hard to understand","Looks wrong"]', await texts('.again .chips button')); await b.js(type(`document.querySelector('.say textarea')`, 'show it always')); await b.js(`review.visit(review.items.get('r1'))`); await press('#i-r1 .talk'); await b.js(type(`document.querySelector('#i-r1 .say textarea')`, 'shorter')); await send();
-  go('answer.ts', '--did', 'bar', 'Always there', '--did', 'r1', 'Shorter'); art('e.png', 90); art('l.png', 120); await page('Hop');
+  go('answer.ts', '--did', 'bar', 'Always there', '--did', 'r1', 'Shorter', '--look', 'r1'); art('e.png', 90); art('l.png', 120); await page('Hop');
   ok('one round has nothing earlier', !(await texts('#i-bar .earlier')).length); ok('the long text is folded away', (await texts('#i-bar > .more > p:not(.code)')).length === 1 && !(await texts('#i-bar > p:not(.sent)')).length);
   await b.js(`review.large(review.items.get('bar'), 3)`); await tap('#stage img', .3, .7); await b.js(type(`document.querySelector('#pins textarea')`, 'the icon is not straight')); await press('#shut'); ok('it was tapped at the right place', /At (29|30|31)% from the left, (69|70|71)% from the top of "Late: now": the icon/.test(await text()), await text()); await send();
   go('answer.ts', '--did', 'bar', 'A word instead'); art('e.png', 150); art('l.png', 180); await page('Hop');

@@ -4,7 +4,7 @@
   import Cell from './Cell.svelte';
   import Comment from './Comment.svelte';
   import Earlier from './Earlier.svelte';
-  import { codeOf, shape, type Item, type Section } from './model.ts';
+  import { codeOf, fineNow, shape, type Item, type Section } from './model.ts';
   import News from './News.svelte';
   import Pictures from './Pictures.svelte';
   import Screen from './Screen.svelte';
@@ -31,7 +31,7 @@
     {#each parts as { h, rows } (rows[0]!.id)}{#if heads && h}<tr class="headrow"><td colspan={cols.length + (decided ? 2 : 1)}>{h.head || ''}{#if h.pics}<Pictures i={h} list={h.pics} />{/if}</td></tr>{/if}{#each rows as i (i.id)}
       <tr class={{ isgood: fine(i), issaid: talked(i), here: view.here === i.id, out: out === i.id || saying(i) || fixing === i.id }} id="i-{i.id}" data-i={i.id}>
         {#each i.cells! as c, n}<td lang={s.colLangs?.[n]} data-col={n && cols.length > 2 && !texts ? cols[n] : null}>{#if !n && view.step?.id === i.id}<p class="stepped">{view.step.text}</p>{/if}<Cell {i} {n} {s} t={c} fixing={fixing === i.id} />{#if !n}{#if i.id !== codeOf(i)}<small class="code">{codeOf(i)}</small>{/if}<News {i} /><Earlier {i} />{/if}{#if n === last}{#if sent(i)}<p class="sent"><b>Sent.</b> {sent(i)}</p>{/if}{#if saying(i) || isOld(i)}<Comment {i} saying={saying(i)} bare />{/if}{/if}</td>{#if decided && n === 1}<td data-col="Why">{#if i.why}<Words t={i.why} of={i.id} />{:else}<span class="none-said">No reason was written down.</span>{/if}</td>{/if}{/each}
-        <td>{#if i.yes}<p class="yes">✓ Your yes</p>{/if}{#if texts}<button type="button" class="dots" aria-label="Correct it or comment" aria-expanded={out === i.id} onclick={() => (out = out === i.id ? '' : i.id)}>…</button>{/if}<Actions {i} saying={saying(i)} inRow>{#if texts}<button type="button" class="correct" aria-pressed={fixing === i.id} onclick={() => (fixing = fixing === i.id ? '' : i.id)}>{fixing === i.id ? 'Done' : fixes(i).length ? 'Correct again' : 'Correct it'}</button>{/if}</Actions></td>
+        <td>{#if i.yes}<p class="yes">✓ {fineNow(i)}</p>{/if}{#if texts}<button type="button" class="dots" aria-label="Correct it or comment" aria-expanded={out === i.id} onclick={() => (out = out === i.id ? '' : i.id)}>…</button>{/if}<Actions {i} saying={saying(i)} inRow>{#if texts}<button type="button" class="correct" aria-pressed={fixing === i.id} onclick={() => (fixing = fixing === i.id ? '' : i.id)}>{fixing === i.id ? 'Done' : fixes(i).length ? 'Correct again' : 'Correct it'}</button>{/if}</Actions></td>
       </tr>
     {/each}{/each}
   </tbody></table>

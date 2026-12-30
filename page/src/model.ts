@@ -26,6 +26,8 @@ if (round) round.sections[0]!.items = round.sections[0]!.refs!.map((id) => items
 
 export const itemsOf = (p: Part): Item[] => p.sections.flatMap((s) => s.items);
 export const asks = (i: Item): boolean => !!(i.options || i.tick);
+/** Why nothing is asked about it any more. */
+export const fineNow = (i: Item): string => (i.settled ? 'As you asked' : 'Your yes');
 export const waits = (p: Part): boolean => itemsOf(p).some(asks);
 
 // ---- codes in texts
@@ -41,9 +43,9 @@ const isCode = (w: string) => (/\p{L}/u.test(w) && /\d/.test(w)) || /^[A-Z][^-]*
 /** A text in pieces: words, and the things whose code stands between them. */
 export function inWords(t: unknown, of = ''): (string | { code: string; i: Item | Past })[] {
   const text = String(t ?? ''), out: (string | { code: string; i: Item | Past })[] = []; let done = 0;
-  for (const m of text.matchAll(/(?<![\p{L}\p{N}_/#.@-])[A-Za-z0-9][\p{L}\p{N}_.\-+~]*/gu)) {
-    const code = m[0].replace(/[.\-+~]+$/, ''), i = code !== of && isCode(code) ? named(code) : undefined; if (!i || i.id === of) continue;
-    out.push(text.slice(done, m.index), { code, i }); done = m.index + code.length;
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_/#.@-])#?[A-Za-z0-9][\p{L}\p{N}_.\-+~]*/gu)) {
+    const code = m[0].replace(/^#|[.\-+~]+$/g, ''), i = code !== of && isCode(code) ? named(code) : undefined; if (!i || i.id === of) continue;
+    out.push(text.slice(done, m.index), { code, i }); done = m.index + (m[0][0] === '#' ? 1 : 0) + code.length;
   }
   return [...out, text.slice(done)];
 }
@@ -119,9 +121,9 @@ for (const s of D.parts.flatMap((p) => p.sections)) if (s.layout === 'tree') {
 }
 
 // ---- what waits for the person, by what there is to do. Each thing is in one of these, once
-const kindOf = (i: Item): Kind | '' => (i.options ? 'questions' : i.lost ? 'changed' : i.said ? 'done' : i.tick ? 'new' : '');
-const KINDS: [Kind, string, string][] = [['questions', 'Questions', 'Only you can decide these.'], ['done', 'Done for you', 'What you asked for in your last review.'],
-  ['changed', 'Changed again', 'You had approved these, and something is different now. Those that nobody has explained come first.'], ['new', 'New to look at', 'You have not said anything about these yet.']];
+const kindOf = (i: Item): Kind | '' => (i.options ? 'questions' : i.settled && !i.lost ? '' : i.lost ? 'changed' : i.said ? 'done' : i.tick ? 'new' : '');
+const KINDS: [Kind, string, string][] = [['questions', 'Questions', 'Only you can decide these.'], ['done', 'Done for you', 'You asked for these, and only you can say whether they are right now.'],
+  ['changed', 'Changed again', 'These were fine, and something is different now. Those that nobody has explained come first.'], ['new', 'New to look at', 'You have not said anything about these yet.']];
 const inOrder = [...(round ? round.sections[0]!.items : []), ...items.values()].filter((i, n, l) => l.indexOf(i) === n);
 export const turns: Part[] = KINDS.flatMap(([turn, name, say]): Part[] => {
   const all = (turn === 'done' || turn === 'changed' ? inOrder : [...items.values()]).filter((i) => kindOf(i) === turn); if (!all.length) return [];

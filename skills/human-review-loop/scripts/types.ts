@@ -22,7 +22,9 @@ export type Said = { round: number; words: string[]; did: string; no?: number;
   was?: string[] };
 /** Something that texts name by its code and that is not on the page: what it was. For a thing on the page only "later" counts. */
 export type Past = { id: string; name: string; answer?: string; text?: string; when?: string; later?: string; pic?: Pic };
-export type Lost = { round: number; gone?: number; what?: string[]; was?: string[]; why: string };
+export type Lost = { round: number;
+  /** It was done as the person asked, and they never pressed Looks good for it. */
+  asked?: number; gone?: number; what?: string[]; was?: string[]; why: string };
 
 export type Item = {
   id: string; name: string; name2?: string; text?: string; text2?: string; html?: string; tag?: string; tags?: string[];
@@ -31,6 +33,8 @@ export type Item = {
   kind?: 'start' | 'step' | 'choice' | 'end'; next?: Way[]; from?: string[]; auto?: number; print: string; own?: number;
   // added by the rounds: what the person approved, what has changed since, what they asked for
   yes?: number; lost?: Lost; said?: Said[]; see?: string[];
+  /** Fine without a yes of its own: it was done as asked, and nothing about it is left to judge. */
+  settled?: number;
   /** What changed this decision later, and the picture of the option that was chosen. */
   later?: string; chosen?: Pic;
 };
@@ -39,17 +43,19 @@ export type Section = {
   id: string; name: string; intro?: string; items: Item[]; cols?: string[]; colLangs?: string[]; layout?: 'grid' | 'tree'; flow?: boolean;
   gens?: string[]; trees?: Tree[]; refs?: string[]; lost?: number;
 };
+/** Done as asked, and nothing to judge. id: where it stands on the page, if it does. */
+export type Settled = { of: string; id?: string; name: string; said: string; did: string; see?: string[] };
 export type Part = { id: string; name: string; group: string; say: string; sections: Section[] };
 export type PageData = {
-  project: string; id: string; title: string; lang2: string; intro: string; made: string; parts: Part[]; round: number; news: string; code: string; unchecked?: string; leftOut?: [string, string][]; past?: Past[];
+  project: string; id: string; title: string; lang2: string; intro: string; made: string; parts: Part[]; round: number; news: string; code: string; unchecked?: string; leftOut?: [string, string][]; past?: Past[]; settled?: Settled[];
 };
 
 // What is kept in the project between two builds
 export type Kept = { label: string; sha: string; file: string; pixel?: boolean };
 export type Snapshot = { words: Record<string, any>; pics?: Kept[]; sounds?: Kept[]; videos?: Kept[]; own?: string };
-export type Approved = Snapshot & { round: number; date: string };
+export type Approved = Snapshot & { round: number; date: string; asked?: number };
 export type Ask = {
   id: string; name: string; said: string[]; decided?: string; why?: string; advice?: string; late?: boolean; since?: number; was?: Snapshot; mark?: string; approved?: Approved;
-  did?: string; done?: boolean; see?: string[]; date?: string; closed?: { how: string; round: number; date: string };
+  did?: string; done?: boolean; look?: boolean; see?: string[]; date?: string; closed?: { how: string; round: number; date: string };
 };
 export type Round = { round: number; date: string; page: string; asks: Ask[]; good: string[]; also: Record<string, string>; unchecked: string; text: string };
