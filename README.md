@@ -1,20 +1,44 @@
 # Human review loop
 
-**Your AI agent builds a lot, fast. This gives you one page to look at all of it, say what you think, and see that it listened.**
+**One page to look at everything your AI agent made, say what you think, and see that it listened.**
 
-Comment on anything and press **Send**. Your agent gets all of it directly. There is nothing to copy into the chat.
+A skill for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and other coding agents. For games, apps and websites.
 
-A skill for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and other coding agents. For games, apps and websites, new or half finished.
+<p align="center"><img src="docs/loop.gif" width="640" alt="A review page of a game. The pointer clicks on a friendly gull, and somebody types: Much too friendly. He steals my letters! They press Send, and the comment flies to the agent. The next page shows the gull before and now, with an angry eye and a stolen letter. They press Looks good."></p>
+
+- **See everything in one place:** screens, art, films, sounds, texts, decisions and open questions.
+- **Comment on the spot, then press Send.** Your agent gets all of it. Nothing to copy into the chat.
+- **See what was done:** your words, the answer, and before and after.
+- **What you approved is guarded.** If it changes later, it comes back to the top.
+
+## Quick start
+
+**1. Install it** in your project. You need [Node](https://nodejs.org) 22.18 or newer, and Chrome, Chromium or Edge.
 
 ```bash
 npx skills add Nacabacu/human-review-loop
 ```
 
-Or tell your agent: "Install the skill at github.com/Nacabacu/human-review-loop." Then say **"Set up human review in this project."**
+For all your projects, as a plugin, or without the installer: [other ways to install](#install-update-remove).
 
-<p align="center"><img src="docs/loop.gif" width="640" alt="A review page of a game. The pointer clicks on a friendly gull, and somebody types: Much too friendly. He steals my letters! They press Send, and the comment flies to the agent. The next page shows the gull before and now, with an angry eye and a stolen letter. They press Looks good."></p>
+**2. Tell your agent:** "Set up human review in this project." It builds the first page and opens it for you.
 
-## When you need it
+**3. Look, comment, and press Send.** What you write is saved while you write.
+
+**4. Go on when the page says that the next round is ready.** Repeat until everything looks good.
+
+Claude Code starts as soon as you press Send. Some other agents have to be told "I sent it". You can press Send again while your agent works: nothing is lost, and it reads it at its next step.
+
+### Let only one agent listen
+
+After it gives you the page, your agent listens for Send. **Let only one agent do that for each project.** If two listen, both get the same answer, and both start to change the same files.
+
+- **More agents or chats?** They can work on the project. Tell them: "Don't listen to the review page. Another agent does."
+- **Another agent takes over?** Tell the first one: "Stop listening to the review page." Then tell the new one: "Listen to the review page, and give me its address." From then on, use the address that it gives you.
+- **Nobody was listening?** The page says so, and what you sent is saved. Tell your agent "I sent it".
+- **Several projects?** Each has its own page, and can have its own agent.
+
+## Why not just the chat?
 
 | You are making | What happens in a chat | What happens here |
 |---|---|---|
@@ -24,7 +48,7 @@ Or tell your agent: "Install the skill at github.com/Nacabacu/human-review-loop.
 
 Tests can tell your agent whether the code runs. Only you can tell it whether the gull looks mean enough.
 
-## Start
+## What you can ask for
 
 Say it in your own words. For example:
 
@@ -47,12 +71,11 @@ When a jump, a flip or a transition changes, the films of before and after play 
 
 ![Two films of the same jump side by side, "When you wrote this" and "Now", with one button and one slider for both.](docs/films.png)
 
-### Send your feedback straight to your agent
+## How the loop goes
 
-1. Your agent opens the page for you, at an address that only your computer can reach.
-2. You comment, choose and tick. What you write is saved while you write.
-3. You press **Send**. Your agent has everything you said, and starts.
-4. When the next round is ready, the page says so. One press shows it.
+![The loop: your agent builds one page, you look at it and press Send, all of it goes straight to your agent, and it makes the changes and builds the next page. It ends when everything looks good to you.](docs/diagram.svg)
+
+You press **Send**, and your agent has everything you said:
 
 ![The page with the Send button, and below it the same comments as your agent receives them.](docs/send.png)
 
@@ -60,63 +83,12 @@ A new picture comes back first: what you said, what was done, and the old pictur
 
 ![A level of a game before and now. A ring marks the crab that the comment was about. Below are the picture to tap, and buttons such as "Not fixed" and "Too small".](docs/again.png)
 
-Claude Code goes on as soon as you press Send. Some other agents have to be told "I sent it". You can press Send as often as you like, also while your agent works: nothing is lost, and it reads it at its next step.
-
-**On another computer, or no server?** The page is also one file that works on its own. Open it anywhere, press **Copy all**, and paste the text into the chat.
-
-## Install, update, remove
-
-The [installer](https://github.com/vercel-labs/skills) finds the agents you have and asks where to put the skill. Add `-g` to have it in all your projects. It sends anonymous usage data to its makers unless you put `DISABLE_TELEMETRY=1` in front.
-
-<details>
-<summary>As a plugin for Claude Code</summary>
-
-Use this instead of the installer, not beside it. In Claude Code:
-
-```
-/plugin install human-review-loop --marketplace Nacabacu/human-review-loop
-```
-
-Or in a terminal, also for older versions:
-
-```bash
-claude plugin marketplace add Nacabacu/human-review-loop
-claude plugin install human-review-loop@nacabacu
-```
-
-To update it: `claude plugin update human-review-loop@nacabacu`. To remove it: `claude plugin uninstall human-review-loop@nacabacu`.
-
-</details>
-
-<details>
-<summary>Without the installer, or for another agent</summary>
-
-Download this repository and copy the folder `skills/human-review-loop` to where your agent looks for skills:
-
-| Agent | In one project | In all projects |
-|---|---|---|
-| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
-| Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode | `.agents/skills/` | see your agent's guide |
-
-An agent that doesn't know skills can still use it, if it can read files and run commands. Tell it: "Read `skills/human-review-loop/SKILL.md` and follow it."
-
-</details>
-
-| | |
-|---|---|
-| Update, if you used the installer | `npx skills update human-review-loop` |
-| Remove, if you used the installer | `npx skills remove human-review-loop` |
-
-You need [Node](https://nodejs.org) 22.18 or newer, and Chrome, Chromium or Edge for the pictures. For an app in a simulator you also need Xcode or the Android SDK. There is nothing else to install.
-
-## How the loop goes
-
-![The loop: your agent builds one page, you look at it and press Send, all of it goes straight to your agent, and it makes the changes and builds the next page. It ends when everything looks good to you.](docs/diagram.svg)
-
 - **Nothing gets lost.** You answer everything at once, and it is saved before anything is changed. What you skipped is listed too, so silence never counts as a yes.
 - **What you approved stays approved.** It is folded away, so each round is shorter than the last. If it changes, it comes back first.
 - **You are not asked twice.** What you chose and what was done exactly as you said is only listed. Only what you have to see for yourself comes back, and each subject only once.
 - **You have the last word.** Your agent can say "I did this", or "I couldn't, because". **Still not right** opens anything again.
+
+**On another computer, or no server?** The page is also one file that works on its own. Open it anywhere, press **Copy all**, and paste the text into the chat.
 
 ## Three real situations
 
@@ -183,6 +155,51 @@ There is also search, a light and a dark look, and a layout for phones.
 ## Private by design
 
 There is no account, and nothing leaves your computer. The page is one HTML file. With Send, a small server on your own computer shows it at an address that nobody else can open, and keeps what you write in your project. Without it, your answers stay in your browser until you copy them. What you approved and said is kept in your project's `review/` folder, so it can live in git, and a new chat or another agent can go on from there.
+
+## Install, update, remove
+
+The [installer](https://github.com/vercel-labs/skills) finds the agents you have and asks where to put the skill. Add `-g` to have it in all your projects. It sends anonymous usage data to its makers unless you put `DISABLE_TELEMETRY=1` in front.
+
+<details>
+<summary>As a plugin for Claude Code</summary>
+
+Use this instead of the installer, not beside it. In Claude Code:
+
+```
+/plugin install human-review-loop --marketplace Nacabacu/human-review-loop
+```
+
+Or in a terminal, also for older versions:
+
+```bash
+claude plugin marketplace add Nacabacu/human-review-loop
+claude plugin install human-review-loop@nacabacu
+```
+
+To update it: `claude plugin update human-review-loop@nacabacu`. To remove it: `claude plugin uninstall human-review-loop@nacabacu`.
+
+</details>
+
+<details>
+<summary>Without the installer, or for another agent</summary>
+
+Download this repository and copy the folder `skills/human-review-loop` to where your agent looks for skills:
+
+| Agent | In one project | In all projects |
+|---|---|---|
+| Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+| Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode | `.agents/skills/` | see your agent's guide |
+
+An agent that doesn't know skills can still use it, if it can read files and run commands. Tell it: "Read `skills/human-review-loop/SKILL.md` and follow it."
+
+</details>
+
+| | |
+|---|---|
+| Update, if you used the installer | `npx skills update human-review-loop` |
+| Remove, if you used the installer | `npx skills remove human-review-loop` |
+
+For pictures of an app in a simulator you also need Xcode or the Android SDK. There is nothing else to install.
 
 ## Try the examples
 
