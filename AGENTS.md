@@ -8,6 +8,7 @@ This is the source of the skill `human-review-loop`. To *use* the skill, read [`
 |---|---|
 | `skills/human-review-loop/` | What people install. Everything in it reaches them, and nothing outside it does |
 | `skills/human-review-loop/assets/page.js` | Made from `page/src` by `npm run page`. Never edit it by hand |
+| `skills/human-review-loop/README.md` | The text of the plugin in Claude's directory. It must name everything the skill runs, opens or sends |
 | `page/src/` | The review page, in Svelte |
 | `examples/` | Small projects with a review page. `sh examples/build.sh` builds them, and the tests use them |
 | `tests/` | One file for each subject. `tests/lib.ts` and `tests/project.ts` are shared |
@@ -41,4 +42,5 @@ node tests/shots.test.ts         # one test
 3. A change in behavior comes with a test that fails without it.
 4. If people will notice the change, update `SKILL.md`, `references/` and the README with it.
 5. Run `npm test` before you open the pull request. Look at the page yourself when you changed how it looks, and put a picture in the pull request.
-6. Fill in the template truthfully, also what you did not test and which agent wrote it. A person decides about merging.
+6. When the skill itself changed, raise `version` in `skills/human-review-loop/.claude-plugin/plugin.json`. Without that, people who have it as a plugin don't get the change.
+7. Fill in the template truthfully, also what you did not test and which agent wrote it. A person decides about merging.

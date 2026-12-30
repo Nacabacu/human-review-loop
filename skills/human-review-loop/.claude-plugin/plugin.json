@@ -1,0 +1,11 @@
+{
+  "name": "human-review-loop",
+  "displayName": "Human review loop",
+  "version": "1.0.0",
+  "description": "One page to look at everything your AI agent built, say what you think, press Send, and see that it listened. For games, apps and websites.",
+  "author": { "name": "Nacabacu", "url": "https://github.com/Nacabacu" },
+  "homepage": "https://github.com/Nacabacu/human-review-loop",
+  "repository": "https://github.com/Nacabacu/human-review-loop",
+  "license": "MIT",
+  "keywords": ["review", "feedback", "human-in-the-loop", "design-review", "screenshots", "vibe-coding"]
+}
