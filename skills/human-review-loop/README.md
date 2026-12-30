@@ -6,6 +6,16 @@ Your agent puts every screen, picture, sound, text, plan and open question on on
 
 ![A loop: your agent builds one page, you look at it and press Send, your agent makes the changes and builds the next page.](https://raw.githubusercontent.com/Nacabacu/human-review-loop/main/docs/diagram.svg)
 
+## Install
+
+As a plugin for Claude Code:
+
+```
+/plugin install human-review-loop --marketplace Nacabacu/human-review-loop
+```
+
+For any other agent: `npx skills add Nacabacu/human-review-loop`
+
 ## Start
 
 Say it in your own words:

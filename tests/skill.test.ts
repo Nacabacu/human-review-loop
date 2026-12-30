@@ -1,4 +1,4 @@
-// The skill as other agents see it: the limits of agentskills.io/specification, what Claude's plugin directory refuses, and links that lead somewhere. node tests/skill.test.ts
+// The skill as other agents see it: the limits of agentskills.io/specification, what a plugin for Claude Code needs, and links that lead somewhere. node tests/skill.test.ts
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { ok } from './lib.ts';
@@ -15,9 +15,11 @@ ok('SKILL.md stays under 500 lines', text.split('\n').length < 500, text.split('
 const codex = readFileSync(join(dir, 'agents/openai.yaml'), 'utf8'), short = codex.match(/short_description: "(.*)"/)?.[1] ?? '';
 ok('Codex: a short description of 25 to 64 characters, and a prompt that names the skill', short.length >= 25 && short.length <= 64 && codex.includes('$' + name), short.length);
 
-// claude.com/docs/plugins/pre-submission-checklist
+// as a plugin: code.claude.com/docs/en/plugins/create-marketplace and claude.com/docs/plugins/pre-submission-checklist
 const plugin = JSON.parse(readFileSync(join(dir, '.claude-plugin/plugin.json'), 'utf8')) as Record<string, string>, readme = readFileSync(join(dir, 'README.md'), 'utf8').replace(/```[\s\S]*?```/g, '');
 ok('plugin: the name of the skill, a version, a description and a license', plugin.name === name && /^\d+\.\d+\.\d+$/.test(plugin.version ?? '') && !!plugin.description && plugin.license === field('license') && existsSync(join(dir, 'LICENSE')), plugin);
+const shop = JSON.parse(readFileSync(join(root, '.claude-plugin/marketplace.json'), 'utf8')) as { name: string; plugins: { name: string; source: string }[] }, sold = shop.plugins.find((p) => p.name === name);
+ok('plugin: the marketplace leads to the folder of the skill', !!sold && join(root, sold.source) === dir, shop.plugins); ok('plugin: the README installs it by the name of the marketplace', readFileSync(join(root, 'README.md'), 'utf8').includes(`claude plugin install ${name}@${shop.name}`), shop.name);
 ok('plugin: a README of at least 40 words', readme.split(/\s+/).length >= 40);
 const files = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => basename(f) !== '.DS_Store' && statSync(join(dir, f)).isFile());
 ok('plugin: nothing that makes Claude Code install packages', !files.some((f) => /^(package(-lock)?\.json|npm-shrinkwrap\.json|bun\.lockb?)$/.test(f)), files.filter((f) => !f.includes('/')));

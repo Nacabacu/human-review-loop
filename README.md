@@ -55,6 +55,26 @@ Claude Code goes on as soon as you press Send. Some other agents have to be told
 The [installer](https://github.com/vercel-labs/skills) finds the agents you have and asks where to put the skill. Add `-g` to have it in all your projects. It sends anonymous usage data to its makers unless you put `DISABLE_TELEMETRY=1` in front.
 
 <details>
+<summary>As a plugin for Claude Code</summary>
+
+Use this instead of the installer, not beside it. In Claude Code:
+
+```
+/plugin install human-review-loop --marketplace Nacabacu/human-review-loop
+```
+
+Or in a terminal, also for older versions:
+
+```bash
+claude plugin marketplace add Nacabacu/human-review-loop
+claude plugin install human-review-loop@nacabacu
+```
+
+To update it: `claude plugin update human-review-loop@nacabacu`. To remove it: `claude plugin uninstall human-review-loop@nacabacu`.
+
+</details>
+
+<details>
 <summary>Without the installer, or for another agent</summary>
 
 Download this repository and copy the folder `skills/human-review-loop` to where your agent looks for skills:
@@ -70,8 +90,8 @@ An agent that doesn't know skills can still use it, if it can read files and run
 
 | | |
 |---|---|
-| Update | `npx skills update human-review-loop` |
-| Remove | `npx skills remove human-review-loop` |
+| Update, if you used the installer | `npx skills update human-review-loop` |
+| Remove, if you used the installer | `npx skills remove human-review-loop` |
 
 You need [Node](https://nodejs.org) 22.18 or newer, and Chrome, Chromium or Edge for the pictures. For an app in a simulator you also need Xcode or the Android SDK. There is nothing else to install.
 
