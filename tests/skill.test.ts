@@ -1,5 +1,5 @@
-// The skill as other agents see it: the limits of agentskills.io/specification, and links that lead somewhere. node tests/skill.test.ts
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+// The skill as other agents see it: the limits of agentskills.io/specification, what Claude's plugin directory refuses, and links that lead somewhere. node tests/skill.test.ts
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { ok } from './lib.ts';
 
@@ -15,7 +15,15 @@ ok('SKILL.md stays under 500 lines', text.split('\n').length < 500, text.split('
 const codex = readFileSync(join(dir, 'agents/openai.yaml'), 'utf8'), short = codex.match(/short_description: "(.*)"/)?.[1] ?? '';
 ok('Codex: a short description of 25 to 64 characters, and a prompt that names the skill', short.length >= 25 && short.length <= 64 && codex.includes('$' + name), short.length);
 
-for (const f of ['README.md', 'AGENTS.md', 'skills/human-review-loop/SKILL.md', ...readdirSync(join(dir, 'references')).map((r) => 'skills/human-review-loop/references/' + r)]) {
+// claude.com/docs/plugins/pre-submission-checklist
+const plugin = JSON.parse(readFileSync(join(dir, '.claude-plugin/plugin.json'), 'utf8')) as Record<string, string>, readme = readFileSync(join(dir, 'README.md'), 'utf8').replace(/```[\s\S]*?```/g, '');
+ok('plugin: the name of the skill, a version, a description and a license', plugin.name === name && /^\d+\.\d+\.\d+$/.test(plugin.version ?? '') && !!plugin.description && plugin.license === field('license') && existsSync(join(dir, 'LICENSE')), plugin);
+ok('plugin: a README of at least 40 words', readme.split(/\s+/).length >= 40);
+const files = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => basename(f) !== '.DS_Store' && statSync(join(dir, f)).isFile());
+ok('plugin: nothing that makes Claude Code install packages', !files.some((f) => /^(package(-lock)?\.json|npm-shrinkwrap\.json|bun\.lockb?)$/.test(f)), files.filter((f) => !f.includes('/')));
+const large = files.filter((f) => !/\.(png|jpe?g|gif|webp|woff2?)$/.test(f) && statSync(join(dir, f)).size >= 256 * 1024); ok('plugin: every file is under 256 KiB', !large.length, large);
+
+for (const f of ['README.md', 'AGENTS.md', 'skills/human-review-loop/SKILL.md', 'skills/human-review-loop/README.md', ...readdirSync(join(dir, 'references')).map((r) => 'skills/human-review-loop/references/' + r)]) {
   const t = readFileSync(join(root, f), 'utf8').replace(/```[\s\S]*?```/g, ''), links = [...t.matchAll(/\]\(([^)\s]+)\)|(?:src|href|srcset)="([^"]+)"/g)].map((m) => (m[1] ?? m[2])!.split('#')[0]!).filter((l) => l && !/^\w+:/.test(l));
   const gone = links.filter((l) => !existsSync(join(root, dirname(f), l))); ok(`${f}: every link leads to a file`, !gone.length, gone);
 }
