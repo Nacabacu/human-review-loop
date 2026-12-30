@@ -1,0 +1,4 @@
+interface:
+  display_name: "Human review loop"
+  short_description: "One page to review what your agent built"
+  default_prompt: "Use $human-review-loop to build a page where I can look at everything in this project and comment on it."
