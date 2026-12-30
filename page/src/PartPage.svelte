@@ -3,6 +3,7 @@
   import End from './End.svelte';
   import Flow from './Flow.svelte';
   import { D, items, type Part, type Section } from './model.ts';
+  import Rest from './Rest.svelte';
   import Rows from './Rows.svelte';
   import Thing from './Thing.svelte';
   import Tree from './Tree.svelte';
@@ -25,6 +26,7 @@
   <div>{#each trees.slice(0, view.limit) as t (t.key)}<Tree {t} />{/each}</div>
   {#if view.limit < trees.length}<End by={6} />{/if}
 {:else}
+  {#key s.key}<Rest {list} />{/key}
   {#if foldable}<p class="count">{yes.length} approved by you and unchanged. <button type="button" class="small unfold" onclick={() => filter(s, { yes: !f.yes })}>{f.yes ? 'Fold away' : 'Show'}</button></p>{/if}
   {#if s.items.length > 8}<p class="count">{list.length ? `${list.length} of ${s.items.length}` : fold ? 'Nothing else here.' : 'Nothing here. Press All to see everything.'}</p>{/if}
   {#if s.cols}<Rows {s} list={list.slice(0, view.limit)} />

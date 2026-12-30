@@ -43,7 +43,7 @@ Every item gets a Comment button. Only `id` and `name` are required (in a table:
 | `colors` | A palette: `[["Sea", "#2b7fa3"], ["Sand", "#ffe27a"]]`. Read it from the theme file, do not pick it from a screenshot |
 | `links` | `[{"label": "Open the page", "href": "http://localhost:3000/cart"}]`. A path to a file works too, as long as the page stays where it is |
 | `tick` | `true` adds "Looks good" and counts the item as open until it is ticked or commented on |
-| `options`, `advice`, `why` | A question. `{"A": "text"}` or `{"A": {"text": "…", "pic": "a.png"}}`, your choice, and the reason |
+| `options`, `advice`, `why` | A question. `{"A": "text"}` or `{"A": {"text": "…", "pic": "a.png"}}`, your choice, and the reason. Where several questions are open, one press takes your advice for all of them |
 | `about` | What a comment can be about: `["Picture", "Name", "Numbers"]` |
 | `tag`, `tags` | A small note at the right; words to filter by |
 | `head` | In a table: a heading above this row. `pics` of a row stand below it: the screen where these words are, for example |

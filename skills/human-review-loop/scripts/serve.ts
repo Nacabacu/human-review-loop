@@ -3,7 +3,7 @@
 //   node serve.ts review/content.json              shows the page, waits until the person presses Send, saves the answer as the next round, prints it, and ends
 //   node serve.ts review/content.json --open       also opens the page in the person's browser
 //   node serve.ts review/content.json --minutes 9  waits no longer than that. Run it again to go on waiting
-//   node serve.ts review/content.json --stop       ends the server. It also ends by itself after 12 hours without anybody
+//   node serve.ts review/content.json --stop       ends the server, and every command that waits for it. It also ends by itself after 12 hours without anybody
 // Start it in the background if your tool wakes you when a command ends. Build the page first, and leave the server alone between rounds:
 // an open page shows the next round by itself after build.ts. What the person writes is kept in review/.live/ while they write.
 // Only this computer can reach the page, and only with the key in the address. Nothing is sent anywhere else.
@@ -70,7 +70,7 @@ async function serve(content: string, port: number): Promise<void> {
         for (const w of waiting) w.end('sent'); return say(200, JSON.stringify({ heard }), 'application/json');
       }
       if (what === 'POST /-/open') return openFile(at, await body(q, 1e4)) ? say(200, '{}', 'application/json') : say(404);
-      if (what === 'POST /-/stop') { say(200, '{}', 'application/json'); return end(); }
+      if (what === 'POST /-/stop') { await Promise.race([Promise.all([...waiting].map((w) => new Promise<void>((y) => w.end('stopped', y)))), nap(1000)]); say(200, '{}', 'application/json'); return end(); } // who waits must not start it again
       say(404);
     } catch { if (!r.headersSent) say(400); }
   });
@@ -112,7 +112,8 @@ if (import.meta.main) start(async () => {
   const link = `http://${HOST}:${s.port}/?key=${s.key}`; console.log(`${link}\nGive this address to the person. Waiting for Send ...`); if (v.open) show(link);
   while (!unread(at).length) {
     const left = until - Date.now(); if (left <= 0) { console.log('Nothing was sent yet. The page stays open. Run this again to go on waiting'); process.exit(0); }
-    try { const r = await fetch(`http://${HOST}:${s.port}/-/wait`, { headers: { 'x-key': s.key }, ...(left < Infinity ? { signal: AbortSignal.timeout(left) } : {}) }); await r.text(); } catch { /* time is up, or the server ended */ }
+    let word = ''; try { const r = await fetch(`http://${HOST}:${s.port}/-/wait`, { headers: { 'x-key': s.key }, ...(left < Infinity ? { signal: AbortSignal.timeout(left) } : {}) }); word = (await r.text()).trim(); } catch { /* time is up, or the server ended */ }
+    if (word === 'stopped' || !existsSync(at.base)) { console.log('The server was stopped, so nothing waits for Send any more'); process.exit(0); }
     if (!unread(at).length && until > Date.now()) { await nap(300); if (!(await running(at))) { s = await begin(content, at, s.port); console.log(`The server was started again: http://${HOST}:${s.port}/?key=${s.key}`); } }
   }
   for (const f of unread(at)) { const file = join(at.live, f), text = readFileSync(file, 'utf8'); console.log(`\nThe person has sent this:\n\n${text}`); await take(content, text); rmSync(file); } // it stays when saving fails
