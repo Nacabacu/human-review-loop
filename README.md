@@ -2,6 +2,8 @@
 
 **Your AI agent builds a lot, fast. This gives you one page to look at all of it, say what you think, and see that it listened.**
 
+Comment on anything and press **Send**. Your agent gets all of it directly. There is nothing to copy into the chat.
+
 A skill for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and other coding agents. For games, apps and websites, new or half finished.
 
 ```bash
@@ -10,7 +12,7 @@ npx skills add Nacabacu/human-review-loop
 
 Or tell your agent: "Install the skill at github.com/Nacabacu/human-review-loop." Then say **"Set up human review in this project."**
 
-![The loop: your agent builds one page, you look at it, you send one answer back, your agent makes the changes and builds the next page. It ends when everything looks good to you.](docs/diagram.svg)
+![The loop: your agent builds one page, you look at it and press Send, all of it goes straight to your agent, and it makes the changes and builds the next page. It ends when everything looks good to you.](docs/diagram.svg)
 
 ## When you need it
 
@@ -35,11 +37,18 @@ Say it in your own words. For example:
 | "Film how the card flips, so I can check it" | A short film of it on the page |
 | "Which of these three designs?" | Pictures to choose from |
 
-### Two ways to answer
+### Send your feedback straight to your agent
 
-**Send.** On the computer you work on, your agent opens the page at a private address. You comment, press Send, and your agent has it. The page shows the next round by itself. Claude Code goes on as soon as you press Send. Some agents have to be told "I sent it".
+1. Your agent opens the page for you, at an address that only your computer can reach.
+2. You comment, choose and tick. What you write is saved while you write.
+3. You press **Send**. Your agent has everything you said, and starts.
+4. The page shows the next round by itself.
 
-**Copy all.** The page is also one file that works without a server. Open it anywhere, press Copy all, and paste the text into the chat.
+![The page with the Send button, and below it the same comments as your agent receives them.](docs/send.png)
+
+Claude Code goes on as soon as you press Send. Some other agents have to be told "I sent it".
+
+**On another computer, or no server?** The page is also one file that works on its own. Open it anywhere, press **Copy all**, and paste the text into the chat.
 
 ## Install, update, remove
 
@@ -68,7 +77,7 @@ You need [Node](https://nodejs.org) 22.18 or newer, and Chrome, Chromium or Edge
 
 ## How the loop goes
 
-![Five steps: everything on one page, a click on a crab with a comment, one answer sent back, what you said beside what was done, and a warning that an approved level has changed.](docs/loop.gif)
+![Six steps: everything on one page, a click on a crab with a comment, the Send button, the agent with all of it, what you said beside what was done, and a warning that an approved level has changed.](docs/loop.gif)
 
 - **Nothing gets lost.** You answer everything at once, and it is saved before anything is changed. What you skipped is listed too, so silence never counts as a yes.
 - **What you approved stays approved.** It is folded away, so each round is shorter than the last. If it changes, it comes back first.
@@ -144,7 +153,13 @@ There is no account, and nothing leaves your computer. The page is one HTML file
 sh examples/build.sh
 ```
 
-Then open `examples/<name>/review/human-review.html`. For the first page of a story, open `page-1.html` beside it.
+Then open one with Send, and see in the terminal what an agent would get:
+
+```bash
+node skills/human-review-loop/scripts/serve.ts examples/platformer/review/content.json --open
+```
+
+Or open the file `examples/<name>/review/human-review.html`. For the first page of a story, open `page-1.html` beside it.
 
 | Example | What it is |
 |---|---|
