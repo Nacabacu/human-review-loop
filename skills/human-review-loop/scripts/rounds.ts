@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { day, load, save, sha, sorted } from './common.ts';
 import type { Media } from './media.ts';
-import type { Approved, Ask, Clip, Item, Kept, Part, Pic, Round, Said, Section, Snapshot } from './types.ts';
+import type { Approved, Ask, Clip, Item, Kept, Part, Past, Pic, Round, Said, Section, Snapshot } from './types.ts';
 
 const WORDS: Record<string, string> = { name: 'name', name2: 'second name', text: 'text', text2: 'second text', html: 'text', facts: 'numbers', colors: 'colors', cells: 'row', options: 'options' };
 const CLIPS = { sounds: 'sound', videos: 'film' } as const;
@@ -116,17 +116,42 @@ function filmsBeside(i: Item, old: Snapshot, label: string, media: Media, base: 
 }
 
 const wordsOf = (r: Round, a: Ask): Said => ({ round: r.round, words: a.said, did: a.did || '', ...(a.done === false ? { no: 1 } : {}) });
+const SPOT = /^At (\d+)% from the left, (\d+)% from the top(?: of "(.*?)")?: ([\s\S]*)$/;
+const keptPic = (o: Kept, label: string, media: Media, base: string, where: string): Pic | null => (existsSync(join(base, o.file)) ? { ...(o.pixel ? { pixel: 1 } : {}), label, src: media.add(o.file, where) } : null);
+/** The kept picture a comment points at. The page calls a changed picture "Shop: now", or only "Now" when no other one changed. before: what the page compared it with. */
+function pointedAt(old: Kept[], label?: string, before: Kept[] = []): Kept | undefined {
+  if (!label) return old.length === 1 ? old[0] : undefined;
+  const o = old.find((o) => o.label === label) || old.find((o) => `${o.label}: now` === label) || (old.length === 1 && /^(Now|1)$/.test(label) ? old[0] : undefined); if (o || label !== 'Now' || !before.length) return o;
+  const fresh = old.filter((x) => !before.some((y) => y.sha === x.sha)); return fresh.length === 1 ? fresh[0] : undefined;
+}
+/** Takes "At 55% from the left ..." out of the words, and says on which kept picture that spot is. What can't be placed stays in words. */
+function spotsOf(s: Said, a: Ask, before?: Snapshot): Map<string, NonNullable<Pic['pins']>> {
+  const on = new Map<string, NonNullable<Pic['pins']>>(), rest: string[] = [], spots: NonNullable<Said['spots']> = [];
+  for (const w of s.words) {
+    const m = w.match(SPOT), o = m && pointedAt(a.was?.pics || [], m[3], before?.pics); if (!o) { rest.push(w); continue; }
+    spots.push({ n: spots.length + 1, t: m[4]! }); on.set(o.sha, [...(on.get(o.sha) || []), [+m[1]!, +m[2]!, spots.length]]);
+  }
+  s.words = rest; if (spots.length) s.spots = spots; return on;
+}
+/** The ring stands on the old picture. Did that one not change, it is still the one of now. */
+function ring(i: Item, a: Ask, on: Map<string, NonNullable<Pic['pins']>>, media: Media, base: string): void {
+  for (const [id, pins] of on) {
+    const there = (i.pics || []).filter((p) => p.src && media.sha(p.src) === id), p = there.find((x) => x.tag && !x.now) || there[0]; if (p) { p.pins = pins; continue; }
+    const o = a.was!.pics!.find((x) => x.sha === id)!, tag = 'When you wrote this', pic = keptPic(o, o.label ? `${o.label}: ${tag}` : tag, media, base, i.id); if (pic) i.pics = [{ ...pic, tag, pair: o.label, pins }, ...(i.pics || [])];
+  }
+}
 
 /** Everything the person has decided on these pages, newest first. A question leaves the page once it is answered, and here it stays. */
-function listDecisions(parts: Part[], done: Round[]): void {
-  const log = new Map<string, { name: string; said: string[]; date: string; did: string }>();
+function listDecisions(parts: Part[], done: Round[], media: Media, base: string): void {
+  const log = new Map<string, { name: string; said: string[]; date: string; did: string }>(), chosen = new Map<string, Kept>();
   for (const r of done) for (const a of r.asks) {
-    if (a.decided) { log.delete(a.id); log.set(a.id, { name: a.name || a.id, said: [a.said[0]!.replace(/^[A-Z]: /, ''), ...a.said.slice(1)], date: a.date || r.date, did: '' }); }
+    if (a.decided) { const pic = a.was?.pics?.find((p) => p.label === a.decided); if (pic) chosen.set(a.id, pic); else chosen.delete(a.id); log.delete(a.id); log.set(a.id, { name: a.name || a.id, said: [a.said[0]!.replace(/^[A-Z]: /, ''), ...a.said.slice(1)], date: a.date || r.date, did: '' }); }
     else if (log.has(a.id)) log.get(a.id)!.said.push(...a.said); else continue;
     log.get(a.id)!.did = a.did ? (a.done === false ? 'Not done: ' : '') + a.did : 'Nothing yet';
   }
   if (!log.size) return;
   const items = [...log].reverse().map(([k, d]): Item => ({ id: 'decided-' + k, name: d.name, cells: [d.name, d.said.map((x) => x.replace(/\.+$/, '')).join('; '), d.did, day(d.date)], print: sha(sorted(d), 8) }));
+  for (const i of items) { const o = chosen.get(i.id.slice(8)), pic = o && keptPic(o, '', media, base, i.id); if (pic) i.chosen = pic; }
   const mine: Section = { id: 'from-reviews', name: 'From your reviews', cols: ['Question', 'Your answer', 'What became of it', 'When'], items };
   const own = parts.find((p) => p.id === 'decisions');
   if (own) { for (const s of own.sections) if (s.name === own.name) s.name = 'Before'; own.sections.unshift(mine); return; }
@@ -137,7 +162,7 @@ export type Answered = { round: number; news: string; marks: Record<string, stri
 
 /** Marks what was approved, reopens what has changed since, and puts everything that waits for the person in front. */
 export async function putOnPage(parts: Part[], media: Media, base: string, warnings: string[]): Promise<Answered> {
-  const done = readRounds(base); listDecisions(parts, done);
+  const done = readRounds(base); listDecisions(parts, done, media, base);
   const yes = load<Record<string, Approved>>(join(base, 'approved.json'), {}), here = new Map(itemsOf(parts).map((i) => [i.id, i])), asks = openAsks(done);
   const now = new Map([...here].map(([k, i]) => [k, mark(i, media)]));
   await media.compareFirst([...Object.entries(yes), ...[...asks].filter(([, [, a]]) => a.was).map(([k, [, a]]): [string, Snapshot] => [k, a.was!])]
@@ -163,7 +188,7 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
   }
 
   for (const [k, [r, a]] of asks) {
-    const line = done.flatMap((x) => (x.round >= (a.since ?? r.round) ? x.asks.filter((b) => b.id === k).map((b) => wordsOf(x, b)) : [])); let i = here.get(k);
+    const all = done.flatMap((x) => (x.round >= (a.since ?? r.round) ? x.asks.filter((b) => b.id === k).map((b): [Round, Ask] => [x, b]) : [])), line = all.map(([x, b]) => wordsOf(x, b)), print = sorted(line), spots = line.map((s, n) => spotsOf(s, all[n]![1], all[n - 1]?.[1].was || all[n]![1].approved)); let i = here.get(k);
     if (!a.did) warnings.push(`${k}: asked in round ${r.round}, and nothing says what was done. answer.ts ... --did ${k} "what"`);
     else if (line.length > 1) warnings.push(`${k}: asked for ${line.length} times now. Before the next try, go back to the last good state and write down how you understand it`);
     if (!i) {
@@ -173,13 +198,16 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
     } else {
       if (i.options && a.mark === now.get(k)) warnings.push(`${k}: answered in round ${r.round}, and still a question on the page. Take it out of the content`);
       if (a.was) {
-        const seen = [sideBySide, filmsBeside].map((f) => f(i!, a.was!, 'When you wrote this', media, base)).some(Boolean);
-        if (a.did && a.done !== false && !seen && !differences(a.was, i, media)[0].length) warnings.push(`${k}: you say it is done, and it still looks exactly as it did when the comment was written`);
+        const seen = [sideBySide, filmsBeside].map((f) => f(i!, a.was!, 'When you wrote this', media, base)).some(Boolean), [what, was] = seen ? [[], []] : differences(a.was, i, media);
+        if (a.did && was.length) line.at(-1)!.was = was;
+        if (a.did && a.done !== false && !seen && !what.length) warnings.push(`${k}: you say it is done, and it still looks exactly as it did when the comment was written`);
       }
     }
     if (a.see) i.see = a.see.filter((x) => here.has(x));
+    ring(i, a, spots.at(-1)!, media, base);
+    all.slice(0, -1).forEach(([, b], n) => { const l = b.was?.pics || [], o = l.find((x) => spots[n]!.has(x.sha)) || l.at(-1), pic = o && keptPic(o, o.label, media, base, k), pins = o && spots[n]!.get(o.sha); if (pic) line[n]!.pic = { ...pic, ...(pins ? { pins } : {}) }; });
     i.said = line; if (a.did) i.tick = true;
-    i.print = sha(i.print + sorted(line), 8); asked.push(k);
+    i.print = sha(i.print + print, 8); asked.push(k); // made of the words as they were saved, so that a new look of the page takes no answer away
   }
   const rank = (k: string) => { const a = asks.get(k)![1]; return (a.done !== false ? 2 : 0) + (a.did ? 1 : 0); }; asked.sort((a, b) => rank(a) - rank(b));
 
@@ -198,13 +226,30 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
   return { round: (done.at(-1)?.round || 0) + 1, news: said.join(' '), marks: Object.fromEntries([...now].filter(([k]) => here.get(k)!.tick)) };
 }
 
-/** A code such as I1 means nothing to a person when the page has no such thing. */
-export function strangers(parts: Part[]): string[] {
-  const all = itemsOf(parts), known = new Set(all.flatMap((i) => [i.id, i.id.replace(/^decided-/, '')]));
-  return all.flatMap((i) => {
-    const text = [i.text, i.text2, i.why, asksFor(i) && !i.auto && i.html?.replace(/<(pre|code)>.*?<\/\1>|<[^>]+>/gs, ' '), i.lost?.why, ...(i.said || []).map((s) => s.did), ...Object.values(i.options || {}).map((o) => o.text)].filter(Boolean).join(' ');
-    const codes = [...new Set([...text.matchAll(/(?<![\p{L}\p{N}_/#.@-])[A-Z]{1,2}\d+(?![\p{L}\p{N}_]|[-.]\p{N})/gu)].map((m) => m[0]))].filter((c) => !known.has(c)); return codes.length ? [`${i.id} (${codes.join(', ')})`] : [];
-  });
+const CODE = /(?<![\p{L}\p{N}_/#.@-])[A-Z]{1,2}\d+(?![\p{L}\p{N}_]|[-.]\p{N})/gu;
+const codesIn = (t: string) => [...new Set([...t.matchAll(CODE)].map((m) => m[0]))];
+
+/** A code such as I1 means nothing to a person when the page has no such thing. What is known about it from "past", from the rounds and from the numbers that were used goes on the page, behind its name.
+ *  lost: codes that nothing explains, although the page or its rounds count in the same way. other: they may be a paper size or a key on the keyboard. */
+export function explain(parts: Part[], given: (Past & { plain?: boolean })[], media: Media, base: string): { past: Past[]; lost: string[]; other: string[] } {
+  const all = itemsOf(parts), known = new Map(all.flatMap((i): [string, Item][] => [[i.id.replace(/^decided-/, ''), i], [i.id, i]])), own = new Map(given.map((p) => [p.id, p])), used = load<Record<string, string>>(join(base, 'used-numbers.json'), {});
+  const asks = new Map(readRounds(base).flatMap((r) => r.asks.map((a): [string, [Round, Ask]] => [a.id, [r, a]]))), past = new Map<string, Past>(), lost: string[] = [], other: string[] = [];
+  const series = new Set([...known.keys(), ...own.keys(), ...asks.keys(), ...Object.keys(used)].flatMap((k) => k.match(/^([A-Z]{1,2})\d+$/)?.[1] ?? []));
+  // a thing on the page, or one that the rounds know, only gets what changed it later
+  for (const p of given) { const i = known.get(p.id); if (i) { if (p.later) i.later = p.later; } else if (p.name && !p.plain) past.set(p.id, p); }
+  const find = (code: string): boolean => {
+    if (known.has(code) || own.get(code)?.plain || past.has(code)) return true; const [r, a] = asks.get(code) || [], later = own.get(code)?.later, more = later ? { later } : {};
+    if (!a || !r) { if (used[code]) past.set(code, { id: code, name: used[code], ...more }); return !!used[code]; }
+    const l = a.was?.pics || [], o = l.find((x) => x.label === a.decided) || l.at(-1), pic = o && keptPic(o, '', media, base, code), said = a.said.map((w) => w.replace(SPOT, '$4').replace(/^[A-Z]: /, '')).join('\n');
+    past.set(code, { id: code, name: a.was?.words.name || a.name || code, answer: said, when: `Round ${r.round}, ${day(a.date || r.date)}`, ...(a.did ? { text: a.did } : {}), ...(pic ? { pic } : {}), ...more }); return true;
+  };
+  for (const i of all) {
+    const mine = [i.text, i.text2, i.why, asksFor(i) && !i.auto && i.html?.replace(/<(pre|code)>.*?<\/\1>|<[^>]+>/gs, ' '), i.lost?.why, i.later, ...(i.said || []).map((s) => s.did), ...Object.values(i.options || {}).map((o) => o.text)].filter(Boolean).join(' ');
+    codesIn((i.said || []).flatMap((s) => [...s.words, ...(s.spots || []).map((x) => x.t)]).join(' ')).forEach(find); // the person's own words: named if anything is known, and never a mistake
+    const not = codesIn(mine).filter((c) => !find(c)), sure = not.filter((c) => series.has(c.replace(/\d+/, ''))), rest = not.filter((c) => !sure.includes(c));
+    if (sure.length) lost.push(`${i.id} (${sure.join(', ')})`); if (rest.length) other.push(`${i.id} (${rest.join(', ')})`);
+  }
+  return { past: [...past.values()], lost, other };
 }
 
 /** The last ten pages. An answer names its page, so a yes to an old page is not taken for a yes to the new one. */

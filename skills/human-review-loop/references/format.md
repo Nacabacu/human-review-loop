@@ -13,6 +13,7 @@
 | `lang`, `lang2` | Language codes of the page and of the second language (`name2`, `text2`), such as `en` and `th` |
 | `theme` | `{"accent": "#1f5a3d", "mode": "light" or "dark", "font": "path.woff2"}`. Take the color from the project, or choose one that suits it. Without `mode` the page follows the system. The font is for headings only; a list of fonts works too, such as one for each script |
 | `leftOut` | What is not on the page, and why: `[{"what": "The old sketches", "why": "Replaced in May", "files": ["art/old"]}]`. The start page shows it under "Not on this page". See [What is missing](#what-is-missing) |
+| `past` | What texts name by a code that is not on the page any more. See [What is no longer on the page](#what-is-no-longer-on-the-page) |
 | `maxSide`, `quality` | Longest side of a picture in pixels (1600) and its quality (60). Lower them when the page is over 25 MB |
 
 ## Part and section
@@ -36,7 +37,7 @@ Every item gets a Comment button. Only `id` and `name` are required (in a table:
 
 | Field | |
 |---|---|
-| `id` | Letters, digits and `. _ - + ~`. Unique on the page, and the same for ever. It is shown at the right of the item, so a text may say "see G2": the page makes a button of it, with the name of that thing, and a click says what it is or what was decided. Works for ids with a digit (`G2`, `level-3`) or a capital and a hyphen (`C-gull`), not inside documents that come from a `file`. Only name codes that are on this page. For anything older, say in words what it was |
+| `id` | Letters, digits and `. _ - + ~`. Unique on the page, and the same for ever. It is shown at the right of the item, so a text may say "see G2": the page shows the name of that thing instead, and a click says what it is or what was decided, and leads there and back. Works for ids with a digit (`G2`, `level-3`) or a capital and a hyphen (`C-gull`), not inside documents that come from a `file`. For anything older, say in words what it was, or use `past` |
 | `name`, `name2` | Title, and the title in the second language |
 | `text`, `text2`, `md` | One line; the same in the second language; or Markdown |
 | `pics` | `[{"label": "Before", "src": "a.png"}, …]`. `"src": null` shows black. `"pixel": true` keeps pixel art sharp. `"back": "#efe6d2"` is the color behind a transparent picture. Click for large, click again to point at a spot |
@@ -118,11 +119,27 @@ A text is easier to judge on its screen. `scripts/shots.ts` writes beside its pi
 
 From the project's own tests, write the same file: `[{"pic": "phone/pay.png", "name": "Pay", "words": ["Pay now", "Total"], "at": [[5, 80, 90, 6], [5, 40, 20, 3]]}]`, with paths from that file. `at` is the place of each word on the picture, in percent: left, top, width, height. Without it there are no frames. In a Playwright test, take both from the page while it has the size of the picture (`WORDS` in `scripts/shots.ts` shows how). For apps in a simulator, write `words` from what you see, or do it yourself: `pics` and `head` on the first row of each picture, and `"at": [5, 80, 90, 6]` on every row that has a place there. Never paint frames or numbers into the picture: they can't light up, and every moved text would count as a changed picture.
 
+## What is no longer on the page
+
+A text may name something older, such as a question from before the first page. Say once what it was, and its name stands in the text, with the rest behind a click:
+
+```json
+"past": [
+  {"id": "Q7", "name": "How does the frog cross the road?", "answer": "In one long hop", "when": "3 May", "later": "In round 2 you asked for three short hops", "pic": "art/long-hop.png"},
+  {"id": "D3", "later": "Replaced by D9"},
+  {"id": "A4", "plain": true}
+]
+```
+
+`name` is the question or thing in words, `answer` what the person chose, `text` what became of it, `later` what changed it since. Something that was asked or decided on these pages is known already, and needs no entry, or only `later`. `plain` means: this is no code, such as a paper size.
+
+The builder stops at a code that nothing explains when the page counts in the same way (`N9` where there is an `N1`), and only names it when it may be something else.
+
 ## What the builder adds by itself
 
 From the second round on (`scripts/answer.ts` saved an answer), nothing of this is written in the content:
 
-- **Look here first**, a part in front of the others: what was approved and has changed since, then what was asked for, with "You said", "I did" and both pictures.
+- **Look here first**, a part in front of the others: what was approved and has changed since, then what was asked for: the last comment, what was done, and the old picture beside the new one. A ring with a number stands where the person pointed, and a tall picture shows only that part, large enough to see. The rounds before are folded under "Earlier", each with its picture, and a long text and other pictures under "More about this".
 - An approved thing that is unchanged loses its tick, gets the tag "Your yes, …" and is folded away in its part. It is counted.
 - **Decisions**, a list of every question that was answered on these pages: the answer, what became of it, and when. It is a part of its own in the last group to look up. If the content has a part with the id `decisions`, the list becomes its first tab.
 - An approved thing that is missing from the content comes back with its old picture, so that the person can say whether that is right.

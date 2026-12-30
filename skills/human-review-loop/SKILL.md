@@ -110,7 +110,8 @@ What makes a page easy to answer:
 - **Repair only your own work.** If something is broken in what the user made, put it on the page with a drafted fix, and let them decide. Otherwise "new" shows something they have not made.
 - **Short, plain words**, in the language the user writes in. No file names, no internal terms.
 - **Say what is wrong and what you did not check.** A flaw you noticed belongs on the page next to the thing it is about.
-- **A code alone says nothing.** The page shows the name beside a code it knows (`D3`). "Decided in I1" from an older list means nothing to the person: write what was decided. The builder names such codes; look at each.
+- **A code alone says nothing.** The page shows the name of a thing instead of a code it knows (`D3`), and a click says what it is or was. For a code from an older list, write what was decided, or say it once in `past` ([format](references/format.md#what-is-no-longer-on-the-page)). The builder stops at a code that nobody could understand.
+- **Say when a decision was overruled.** "You decided this in D3" is wrong once the person asked for something else: put the change in `past` with `later`.
 - **Ids are for ever.** `D3` in a pasted text must mean the same question next month. A new question or tick gets the next free number (`D4`, `N7`). The builder keeps the used ones in `used-numbers.json`. For other things take ids from the project (a level, a route, a text key), not positions in a list.
 
 ### 5. Build, check, look
@@ -215,7 +216,7 @@ This makes it a round (`review/rounds/1.json`), remembers what each approved thi
 node SKILL/scripts/answer.ts review/content.json --did C-frog "Its eyes are further apart" --did D1 "7 hops, for beginners only" --see D1 L3 --not-done L2 "The engine can't do this" --unchecked "Sound on a phone"
 ```
 
-`--see` names the thing on the page where the result of a decision can be seen. `--not-done` is honest and welcome. **You never close anything yourself**: the page shows "You said" beside "I did" with both pictures, and only the person's "Looks good" closes it.
+`--see` names the thing on the page where the result of a decision can be seen. `--not-done` is honest and welcome. **You never close anything yourself**: the page shows the last comment, what you did, and both pictures with a ring where the person pointed. Only their "Looks good" closes it. Write the line for `--did` so that it answers the comment by itself: what is different now, and what else changed because of it. It stands first; the `text` of the thing is folded away when it is long.
 
 **Then update the page:**
 

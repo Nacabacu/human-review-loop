@@ -1,0 +1,41 @@
+// After a comment: the last round first, the place that was meant, and a quick answer when it is still not right. node tests/latest.test.ts
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { chrome, nap } from '../skills/human-review-loop/scripts/chrome.ts';
+import { ok, run, test, type } from './lib.ts';
+import { png } from './project.ts';
+
+const b = await chrome();
+await test(async (d) => {
+  const go = (n: string, ...a: string[]) => run(n, join(d, 'content.json'), ...a), art = (name: string, n: number, w = 90, h = 180) => writeFileSync(join(d, name), png([n, 90, 160], { w, h }));
+  const long = 'The bar is always there. '.repeat(20), bar = { id: 'bar', name: 'Bar', tick: true, text: long, pics: [{ label: 'Early', src: 'e.png' }, { label: 'Late', src: 'l.png' }] }, row = { id: 'r1', cells: ['Hop now'], tick: true };
+  const page = async (hop = 'Hop now') => { writeFileSync(join(d, 'content.json'), JSON.stringify({ project: 'T', parts: [{ id: 'p', name: 'P', items: [bar] }, { id: 'w', name: 'W', cols: ['Text'], items: [{ ...row, cells: [hop] }] }] })); const o = go('build.ts'); await b.go(join(d, 'human-review.html')); await nap(200); await b.js('review.open(review.data.parts[0])'); return o; };
+  const texts = (q: string): Promise<string[]> => b.js(`[...document.querySelectorAll(${JSON.stringify(q)})].map((x) => x.textContent.trim())`), press = (q: string) => b.js(`document.querySelector(${JSON.stringify(q)}).click(); review.flush()`), text = () => b.js<string>('review.answer().text');
+  const send = async () => { writeFileSync(join(d, 'a.txt'), await text()); const o = go('answer.ts', join(d, 'a.txt')); await press('#clear'); await press('#sure [value=yes]'); return o; }, tap = async (q: string, x: number, y: number) => { const r = await b.js<{ x: number; y: number }>(`(() => { const e = document.querySelector(${JSON.stringify(q)}); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width * ${x}, y: r.top + r.height * ${y} }; })()`); for (const kind of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type: kind, ...r, button: 'left', clickCount: 1 }); await nap(60); };
+  const middle = (q: string): Promise<number[]> => b.js(`(() => { const p = document.querySelector(${JSON.stringify(q)}), r = p.getBoundingClientRect(), i = (p.closest('#stage, .pic') || p.parentElement).querySelector('img').getBoundingClientRect(); return [(r.left + r.width / 2 - i.left) / i.width, (r.top + r.height / 2 - i.top) / i.height].map((v) => Math.round(v * 100)); })()`);
+  const near = (l: number[], x: number, y: number) => Math.abs(l[0]! - x) < 2 && Math.abs(l[1]! - y) < 2; // a tap lands on a whole pixel
+  await b.size(1180, 900); art('e.png', 10); art('l.png', 60);
+
+  await page(); await press('.talk'); ok('the first comment has no quick reasons', !(await texts('.again')).length); await b.js(type(`document.querySelector('.say textarea')`, 'show it always')); await b.js(`review.visit(review.items.get('r1'))`); await press('#i-r1 .talk'); await b.js(type(`document.querySelector('#i-r1 .say textarea')`, 'shorter')); await send();
+  go('answer.ts', '--did', 'bar', 'Always there', '--did', 'r1', 'Shorter'); art('e.png', 90); art('l.png', 120); await page('Hop');
+  ok('one round has nothing earlier', !(await texts('#i-bar .earlier')).length); ok('the long text is folded away', (await texts('#i-bar > .more > p')).length === 1 && !(await texts('#i-bar > p:not(.sent)')).length);
+  await b.js(`review.large(review.items.get('bar'), 3)`); await tap('#stage img', .3, .7); await b.js(type(`document.querySelector('#pins textarea')`, 'the icon is not straight')); await press('#shut'); ok('it was tapped at the right place', /At (29|30|31)% from the left, (69|70|71)% from the top of "Late: now": the icon/.test(await text()), await text()); await send();
+  go('answer.ts', '--did', 'bar', 'A word instead'); art('e.png', 150); art('l.png', 180); await page('Hop');
+
+  const order = await b.js<string[]>(`[...document.querySelectorAll('#i-bar > *')].map((x) => x.className.split(' ')[0] || x.tagName)`); ok('comment, proof, buttons, then the rest', JSON.stringify(order) === '["top","news","pairs","acts","earlier","more"]', order);
+  ok('the place has the number of its words', JSON.stringify(await texts('#i-bar .news .spot')) === '["1the icon is not straight"]' && !/% from/.test((await texts('#i-bar .news'))[0]!), await texts('#i-bar .news'));
+  ok('and a ring on the old picture', near(await middle('#i-bar .pairs .ring'), 30, 70) && (await b.js(`document.querySelectorAll('#i-bar .pairs .now .ring').length`)) === 0, await middle('#i-bar .pairs .ring'));
+  ok('only the picture that was meant is shown first', JSON.stringify(await texts('#i-bar > .pairs h4')) === '["Late"]' && (await texts('#i-bar .more summary'))[0] === 'More about this1 other picture changed too', await texts('#i-bar .more summary'));
+  ok('close up, both the same part', await b.js(`(() => { const l = [...document.querySelectorAll('#i-bar > .pairs .pic')].map((p) => [p.getBoundingClientRect().height, p.querySelector('img').getBoundingClientRect().height, parseFloat(p.querySelector('img').style.top)]); return l.length === 2 && l[0][1] > l[0][0] * 1.3 && l[0].every((v, n) => Math.abs(v - l[1][n]) < 1); })()`));
+  await press('#i-bar .pairs button'); ok('large, the ring is at the same place', near(await middle('#stage .ring'), 30, 70)); await press('#shut');
+  await press('#i-bar .earlier summary'); ok('the round before has its own picture', /^Round 1, you saidshow it always\s*I didAlways there$/.test((await texts('#i-bar .earlier dl'))[0]!) && (await texts('#i-bar .earlier img')).length === 1, await texts('#i-bar .earlier'));
+  await press('#i-bar .earlier button'); ok('which can be seen large', (await b.js(`document.querySelector('#stage img').alt`)) === 'Bar, Round 1'); await tap('#stage img', .5, .5); ok('but nobody can point at it any more', !(await texts('#pins div')).length && (await texts('#aim'))[0] === 'This is how it was then.'); await press('#shut');
+
+  await press('#i-bar .talk'); await press('#i-bar .again .chips button:nth-child(1)'); await press('#i-bar .again .chips button:nth-child(4)'); ok('one tap is an answer', /\[bar\] P: Bar \(still not right, asked in round 2\)\n   → Not fixed, Too small\.\n/.test(await text()), await text());
+  await tap('#i-bar .tap', .5, .25); await b.js(type(`document.querySelector('#i-bar .say textarea')`, 'ใหญ่กว่านี้')); ok('with the place, and own words', /\n   → At (49|50|51)% from the left, (24|25|26)% from the top of "Late: now": Not fixed, Too small\. ใหญ่กว่านี้\n/.test(await text()), await text());
+  await page('Hop'); ok('all of it is still there after a reload', (await texts('#i-bar .again [aria-pressed=true]')).join() === 'Not fixed,Too small' && near(await middle('#i-bar .tap .ring'), 50, 25));
+  await press('#i-bar .cancel'); ok('Cancel takes it back', !/Please change/.test(await text()) && !(await texts('.again')).length); await press('#i-bar .talk'); await press('#i-bar .again .chips button:nth-child(3)'); await tap('#i-bar .tap', .5, .25);
+  const o = await send(); ok('the script understands it', /1 asked for/.test(o) && !/could not place/.test(o), o); go('answer.ts', '--did', 'bar', 'The old one again'); art('l.png', 210); await page('Hop'); ok('and it comes back in the same form', /1Go back to the old one\./.test((await texts('#i-bar .news'))[0]!) && near(await middle('#i-bar .pairs .ring'), 50, 25) && (await texts('#i-bar .earlier summary'))[0] === 'Earlier: 2 rounds', await texts('#i-bar .news'));
+  await b.js(`review.visit(review.items.get('r1'))`); ok('a row says what it was', /It wasHop now/.test((await texts('#i-r1 .news'))[0]!), await texts('#i-r1 .news')); await b.js(`review.open(review.data.parts.find((p) => p.id === 'w'))`); await press('#i-r1 .talk'); ok('and has the quick reasons too', (await texts('#i-r1 .again .chips button')).length === 5);
+  await b.size(390, 844); await b.js('review.open(review.data.parts[0])'); ok('nothing is too wide for a phone', await b.js('document.documentElement.scrollWidth <= 390')); ok('no errors', !b.errors.length, b.errors);
+}, () => b.close());

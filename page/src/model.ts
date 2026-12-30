@@ -1,11 +1,11 @@
 // What is on the page. The builder puts it in #data, and the pictures, sounds and films in #media.
-import type { Clip, Item as Built, PageData, Part as BuiltPart, Pic, Section as BuiltSection, Tree as BuiltTree } from '../../skills/human-review-loop/scripts/types.ts';
+import type { Clip, Item as Built, PageData, Part as BuiltPart, Past, Pic, Section as BuiltSection, Tree as BuiltTree } from '../../skills/human-review-loop/scripts/types.ts';
 
 export type Tree = BuiltTree & { home: Section; all: string[]; key: string; words: string };
 export type Section = Omit<BuiltSection, 'items' | 'trees'> & { key: string; items: Item[]; trees?: Tree[]; part: Part };
 export type Part = Omit<BuiltPart, 'sections'> & { sections: Section[] };
 export type Item = Built & { part: Part; section: Section };
-export type { Clip, Pic };
+export type { Clip, Past, Pic };
 
 const json = (id: string) => { const e = document.getElementById(id); return e ? JSON.parse(e.textContent!) : null; };
 export const D = json('data') as Omit<PageData, 'parts'> & { parts: Part[] };
@@ -30,12 +30,16 @@ export const waits = (p: Part): boolean => itemsOf(p).some(asks);
 // ---- codes in texts
 /** An answered question lives on in the list of decisions. Its code there is still the one the person knows. */
 export const codeOf = (i: Item): string => i.id.replace(/^decided-/, '');
-const named = (code: string): Item | undefined => { const i = items.get(code); return i?.options ? i : items.get('decided-' + code) || i; };
+/** What the texts name and the page does not have. */
+const past = new Map((D.past || []).map((p) => [p.id, p]));
+const named = (code: string): Item | Past | undefined => { const i = items.get(code); return i?.options ? i : items.get('decided-' + code) || i || past.get(code); };
+export const thing = (id: string): Item | Past | undefined => items.get(id) || past.get(id);
+export const onPage = (x?: Item | Past): x is Item => !!x && 'section' in x;
 /** Only what looks like a code: D3, C-gull, level-2. An id such as "crab" is also a word. */
 const isCode = (w: string) => (/\p{L}/u.test(w) && /\d/.test(w)) || /^[A-Z][^-]*-/.test(w);
 /** A text in pieces: words, and the things whose code stands between them. */
-export function inWords(t: unknown, of = ''): (string | { code: string; i: Item })[] {
-  const text = String(t ?? ''), out: (string | { code: string; i: Item })[] = []; let done = 0;
+export function inWords(t: unknown, of = ''): (string | { code: string; i: Item | Past })[] {
+  const text = String(t ?? ''), out: (string | { code: string; i: Item | Past })[] = []; let done = 0;
   for (const m of text.matchAll(/(?<![\p{L}\p{N}_/#.@-])[A-Za-z0-9][\p{L}\p{N}_.\-+~]*/gu)) {
     const code = m[0].replace(/[.\-+~]+$/, ''), i = code !== of && isCode(code) ? named(code) : undefined; if (!i || i.id === of) continue;
     out.push(text.slice(done, m.index), { code, i }); done = m.index + code.length;
@@ -47,6 +51,14 @@ export function inWords(t: unknown, of = ''): (string | { code: string; i: Item 
 export const shape = (p: Pic): number => (p.w && p.h ? p.w / p.h : 1);
 export const isLong = (p: Pic): boolean => !!p.w && p.h! / p.w > 2.4;
 export const allPics = (i: Item): Pic[] => [...(i.pics || []), ...Object.entries(i.options || {}).filter(([, o]) => o.pic).map(([k, o]) => ({ ...o.pic!, label: k }))];
+/** What an earlier round looked like. It can be seen large, and nobody can point at it any more. */
+export const oldPics = (i: Item): Pic[] => (i.said || []).slice(0, -1).flatMap((r) => (r.pic ? [{ ...r.pic, label: 'Round ' + r.round, pair: undefined }] : []));
+/** The part of a tall picture around the spots, so that they can be seen without opening it: where it begins, and how much of the height it is. */
+export function closeUp(l: { p: Pic }[]): { top: number; part: number } | null {
+  const pins = l.flatMap(({ p }) => p.pins || []), first = l.find(({ p }) => p.src)?.p; if (!pins.length || !first || shape(first) > .8 || l.some(({ p }) => p.src && Math.abs(shape(p) - shape(first)) > .02)) return null;
+  const part = .72 * shape(first), ys = pins.map(([, y]) => y / 100), mid = (Math.min(...ys) + Math.max(...ys)) / 2, top = Math.max(0, Math.min(1 - part, mid - part / 2));
+  return part < .85 && ys.every((y) => y >= top && y <= top + part) && Math.max(...ys) - Math.min(...ys) < part * .8 ? { top, part } : null;
+}
 export const face = (i: Item): Pic | undefined => i.pics?.findLast((p) => p.now) || i.pics?.findLast((p) => p.src);
 type Placed = { p: Pic; n: number };
 /** The old and the new state of a picture belong together. The others follow. n: the place in the whole list. */

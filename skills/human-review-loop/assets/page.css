@@ -5,6 +5,7 @@
   --bg:light-dark(#f7f7f8,#17181c);--card:light-dark(#fff,#202228);--line:light-dark(#d9dae0,#3a3d47);
   --ink:light-dark(#1d1f25,#eeeef1);--soft:light-dark(#5b5f6b,#adb1bd);
   --good:light-dark(#1f7a46,#7fcf9c);--said:light-dark(#b0432a,#f09a80);--on-mark:light-dark(#fff,#17181c);
+  --link:light-dark(color-mix(in srgb,var(--accent) 72%,#000),color-mix(in srgb,var(--accent) 45%,#fff));--mark:#d6246b;
   --head:%%HEAD_FONT%%system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box}
@@ -102,20 +103,21 @@ video{display:block;max-width:100%;max-height:520px;border-radius:8px;background
 .pick input{width:19px;height:19px;margin:3px 0 0;accent-color:var(--good)}
 .pick em{font-style:normal;font-size:14px;font-weight:600;color:var(--soft);padding-top:2px}
 .pick .pics{grid-column:1/-1;margin-top:6px}
-.say{margin-top:12px}
+.say{margin-top:12px;container-type:inline-size}
 .say p{margin:0 0 6px;font-size:14px;color:var(--soft)}
 .say .chips{gap:6px;margin-bottom:8px}.say .chips button{min-height:34px;padding:3px 11px;font-size:14px}
 .say .old,.old{margin:0 0 8px;font-size:14px;color:var(--said)}.old button{min-height:32px;padding:2px 10px;font-size:14px;margin-left:6px;color:var(--ink)}
 .sent{margin:10px 0 0;color:var(--soft);font-size:15px;white-space:pre-line}.sent b{color:var(--good)}
 .spots{margin:10px 0 0;padding:0 0 0 22px;font-size:15px;color:var(--soft)}
 
-/* the code of another thing inside a text, and what it stands for */
-.ref{display:inline;min-height:0;padding:1px 7px;border-radius:6px;font-size:.94em;line-height:inherit;text-align:left;background:color-mix(in srgb,var(--accent) 10%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.ref b{font-weight:700;color:var(--soft);font-variant-numeric:tabular-nums}
+/* another thing named inside a text, and what it is or was */
+.ref{display:inline;min-height:0;padding:0;border:0;border-bottom:2px dotted;border-radius:0;color:var(--link);font-size:inherit;line-height:inherit;text-align:left}.ref:hover{border-bottom-style:solid;border-color:currentColor}
 .code{display:block;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
 #peek{position:fixed;inset:auto;margin:0;width:min(400px,calc(100vw - 24px));max-height:70dvh;overflow:auto;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 8px 30px #0006}
 #peek p{margin:6px 0 0}#peek .where{margin:0 0 2px;color:var(--soft);font-size:14px}#peek .pic{margin-top:10px}#peek .pic img{max-height:200px}
 #peek dl{margin:8px 0 0;display:grid;gap:6px}#peek dt{color:var(--soft);font-size:14px}#peek dd{margin:0}#peek dd b{color:var(--soft)}
+.later{border-left:4px solid var(--said);padding:4px 10px;background:color-mix(in srgb,var(--said) 10%,transparent)}
+#return{position:fixed;z-index:5;top:14px;left:50%;translate:-50% 0;max-width:min(520px,calc(100vw - 28px));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--accent);border-color:var(--accent);color:var(--on-accent);box-shadow:0 4px 18px #0005}
 
 /* what happened since the last round */
 .news{margin:10px 0 0;padding:10px 14px;max-width:72ch;border-left:4px solid var(--good);border-radius:4px 8px 8px 4px;background:color-mix(in srgb,var(--good) 9%,transparent)}
@@ -123,7 +125,18 @@ video{display:block;max-width:100%;max-height:520px;border-radius:8px;background
 p.news{margin:0 0 20px}.news p{margin:0}
 .news dl{margin:0;display:grid;gap:4px}.news p+dl{margin-top:6px}.news dl div{display:grid;grid-template-columns:128px 1fr;gap:10px}
 .news dt{color:var(--soft);font-size:15px;padding-top:1px}.news dd{margin:0;white-space:pre-line}
-.rows .news{white-space:normal;font-size:15px}.rows .news dl div,.grid .news dl div{grid-template-columns:1fr;gap:0}
+.news.asked{margin:12px 0 0;padding:0;border:0;background:none;max-width:78ch}.news.asked dl{gap:8px}.news.asked dl div{grid-template-columns:84px 1fr;gap:12px}.news.asked dd{font-size:18px}.news.asked dt{padding-top:3px}.news.asked .no dt{color:var(--said)}.news.asked .was{color:var(--soft)}
+.spot{display:block}.num,.ring b{display:inline-grid;place-items:center;min-width:23px;height:23px;margin-right:7px;border-radius:12px;background:var(--mark);color:#fff;font:700 13px/1 system-ui}
+/* what the person pointed at. A ring, because a dot would hide it */
+.ring{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border:3px solid var(--mark);border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff;pointer-events:none}.ring b{position:absolute;right:-14px;top:-14px;margin:0;box-shadow:0 0 0 2px #fff}
+.pic.spotted img{position:absolute;left:0;width:100%;height:auto;max-height:none}.part{margin:6px 0 0;color:var(--soft);font-size:14px}
+article>details{border-top:1px solid var(--line);margin-top:16px}article>details+details{margin-top:0}article>details[open]{padding-bottom:12px}summary{cursor:pointer;padding:11px 0;font-weight:600}summary span{margin-left:8px;color:var(--soft);font-weight:400}article>details:last-of-type{margin-bottom:-8px}
+.more>p{margin:0 0 8px;max-width:72ch}
+.earlier>div{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:12px 0;align-items:start}.earlier>div+div{border-top:1px solid var(--line)}.earlier>.bare{grid-template-columns:1fr}.earlier>div>button{padding:0;border:0;min-height:0;max-height:150px;overflow:hidden;border-radius:8px}.earlier .pic{margin:0}.earlier .ring{width:26px;height:26px;margin:-13px 0 0 -13px;border-width:2px}.earlier .ring b{display:none}
+.earlier dl{margin:0;display:grid;gap:6px}.earlier dt{color:var(--soft);font-size:15px}.earlier dd{margin:0;white-space:pre-line}
+.again{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;padding:14px;border:1px solid var(--line);border-radius:10px}.again.bare{grid-template-columns:minmax(0,1fr);padding:0;border:0}.again>div:first-child:not(:last-child){width:190px}.again>.wide:first-child{width:min(400px,38vw)!important}.tap{position:relative;display:block;width:100%;padding:0;border:0;min-height:0;border-radius:8px;overflow:hidden;cursor:crosshair}.tap img{display:block;width:100%}.again .cancel{margin-top:10px;color:var(--soft)}
+@container(max-width:520px){.again{grid-template-columns:minmax(0,1fr)}.again>.wide:first-child{width:auto!important}}
+.rows .news{white-space:normal;font-size:15px}.rows .news.asked dd{font-size:16px}.rows .earlier{white-space:normal;font-size:15px}.rows .earlier>div{grid-template-columns:1fr}.rows .earlier>div>button{width:90px}.rows .news dl div,.grid .news dl div{grid-template-columns:1fr;gap:0}
 
 /* tables */
 .scroll{overflow-x:auto}
@@ -135,7 +148,7 @@ p.news{margin:0 0 20px}.news p{margin:0}
 .beside{display:grid;grid-template-columns:230px minmax(0,1fr);gap:8px 20px;align-items:start;margin:0 0 38px}.beside.frames{grid-template-columns:minmax(230px,34%) minmax(0,1fr)}.beside.bare,.beside.flat{grid-template-columns:minmax(0,1fr)}.beside>h3{grid-column:1/-1;margin:0}.beside>*{min-width:0}
 .shown{position:sticky;top:12px;z-index:2}.shown .pics{margin:0;grid-template-columns:1fr}.shown .pic img{max-height:calc(100vh - 190px)}.beside.flat .shown{top:0;padding:8px 0;background:var(--bg)}.beside.flat .marked,.beside.flat .shown .pic img{max-height:46vh}.beside .rows{table-layout:fixed}.beside .rows td{overflow-wrap:anywhere}.beside .rows th{position:static}
 /* a text and its frame on the picture light up together */
-.marked{--mark:#d6246b;position:relative;max-height:calc(100vh - 160px);overflow:auto;overscroll-behavior:auto;border-radius:8px}.marked>div{position:relative}.beside.flat .marked>div{max-width:900px}
+.marked{position:relative;max-height:calc(100vh - 160px);overflow:auto;overscroll-behavior:auto;border-radius:8px}.marked>div{position:relative}.beside.flat .marked>div{max-width:900px}
 .marked button{display:block;width:100%;padding:0;border:0;min-height:0;border-radius:8px}.marked .pic{margin:0}.marked .pic img,.beside.flat .marked .pic img{max-height:none;object-fit:fill}
 .marked .frame{position:absolute;box-sizing:content-box;margin:-4px;padding:2px;border:2px solid var(--mark);border-radius:5px;background:none}.marked .frame:hover{border-color:var(--mark)}
 .frame b,.rows .no{display:grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border:0;border-radius:11px;background:#d6246b;color:#fff;font:700 13px/1 system-ui;font-variant-numeric:tabular-nums}.frame b{position:absolute;right:-13px;top:-13px;box-shadow:0 0 0 1px #fff}.frame.end b{right:auto;left:-6px}
@@ -215,7 +228,7 @@ dialog::backdrop{background:#000b}
 #stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;cursor:crosshair}
 #stage img{display:block;max-width:100%;max-height:66dvh;border-radius:6px}
 #stage.long img{max-height:none}
-#stage .none{width:min(66dvh,80vw);cursor:default}
+#stage.old{cursor:default}#stage .none{width:min(66dvh,80vw);cursor:default}
 .pin{position:absolute;width:28px;height:28px;min-height:0;margin:-14px 0 0 -14px;padding:0;border-radius:50%;border:2px solid #fff;background:#c2371b;color:#fff;font-size:14px;line-height:1;box-shadow:0 1px 5px #0008}
 #aim{text-align:center;color:var(--soft);font-size:15px;margin:8px 0}
 #pins div{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;max-width:760px;margin:8px auto}
@@ -227,11 +240,11 @@ dialog::backdrop{background:#000b}
   #burger{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;padding:12px 16px;border:0}
   #menu{display:none;padding:6px 12px 120px}nav.open #menu{display:block}
   main{padding:18px 14px 210px}article{scroll-margin-top:66px}
-  .rows th{top:52px}
+  .rows th{top:52px}#return{top:64px}
   .bar{flex-wrap:wrap;gap:6px 8px}.bar #hint{flex:1 1 0}.bar #next{order:1}#answer{order:2;flex:1 1 100%;height:44px}#send,#copy,#clear,#back{order:3}
 }
 @media(max-width:560px){
-  .news dl div,.leftout div{grid-template-columns:1fr;gap:0}
+  .news dl div,.news.asked dl div,.leftout div{grid-template-columns:1fr;gap:0}.earlier>div{grid-template-columns:84px 1fr;gap:12px}
   h1{font-size:26px}article{padding:14px}
   #big{padding:12px}#big header h3{order:-1;flex:1 1 100%}#big header{flex-wrap:wrap}
   .beside,.beside.frames{grid-template-columns:minmax(0,1fr)}.shown{position:static;max-width:230px}.beside.flat .shown{max-width:none}
