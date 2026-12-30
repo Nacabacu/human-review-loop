@@ -100,7 +100,7 @@ Nothing in the last two groups has a tick, and everything in them can be comment
 What makes a page easy to answer:
 
 - **Ask only what the person must decide.** If you can find it out, do. If there is an obvious default in work that is yours to do, take it and list it with a tick.
-- **A question stands on its own**: how it is now, what each option leads to, your advice and why. Someone who opens the page next week has forgotten this chat.
+- **A question stands on its own**: how it is now, what each option leads to, your advice and why. The person can take your advice for all open questions with one press, so leave `advice` out where you have no real opinion. Someone who opens the page next week has forgotten this chat.
 - **Show options as pictures** when they are about looks. You can draft one without touching the project: change the page's style in `run` of `shots.json`.
 - **Repair only your own work.** If something is broken in what the user made, put it on the page with a drafted fix, and let them decide. Otherwise "new" shows something they have not made.
 - **Short, plain words**, in the language the user writes in. No file names, no internal terms.

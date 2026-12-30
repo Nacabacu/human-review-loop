@@ -8,7 +8,7 @@ n=0; names=
 sh examples/build.sh >"$T/examples" 2>&1 || { cat "$T/examples"; exit 1; }
 [ -d node_modules ] && { go types npm run --silent types; go page node page/build.ts --check; }
 go build node --test tests/build.test.ts; go loop node --test tests/loop.test.ts; go setup node --test tests/setup.test.ts
-for t in skill changed rounds tree shots serve film; do go $t node tests/$t.test.ts; done
+for t in skill advice changed rounds tree shots serve film; do go $t node tests/$t.test.ts; done
 done_
 for e in game frontend flow noodles platformer clinic; do go "example-$e" node skills/human-review-loop/scripts/check.ts examples/$e/review/human-review.html; done
 done_

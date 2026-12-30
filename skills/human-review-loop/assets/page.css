@@ -44,6 +44,8 @@ main{padding:26px 28px 190px;min-width:0}
 .start b{display:flex;justify-content:space-between;gap:10px;font:700 18px var(--head)}
 .start span{display:block;margin-top:2px;color:var(--soft);font-weight:400;line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+/* taking the advice for all open questions at once */
+.rest{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-height:42px;margin:0 0 16px}.rest span:empty{margin-right:-12px}.rest:not(:has(button)){display:none}
 .chips button{min-height:38px;padding:5px 14px;border-radius:20px}
 .count{color:var(--soft);font-size:15px;margin:12px 0}
 

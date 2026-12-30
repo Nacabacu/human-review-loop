@@ -36,6 +36,8 @@ await test(async (d) => {
   await b.js('review.open(review.data.parts[0]); review.flush(); document.getElementById("send").click()'); ok('without an agent the page says what to do', await until(async () => /I sent my review/.test(await see('#hint'))), await see('#hint'));
   const late = wait(); ok('and the next command finds it', await until(() => late.code !== null) && /still cold/.test(late.out) && /Round 2 is saved/.test(late.out), late.out); ok('at the same address', late.link === link, late.link);
   const short = wait('--minutes', '0.01'); ok('it can wait for a limited time', await until(() => short.code !== null) && short.code === 0 && /Nothing was sent yet/.test(short.out), short.out);
-  ok('it can be stopped', /has ended/.test(run('serve.ts', content, '--stop')) && await until(() => get(link, '/').then(() => false, () => true)).catch(() => true)); await nap(200);
+  const [one, two] = [wait(), wait('--minutes', '5')]; await until(() => one.link && two.link); await nap(300);
+  ok('it can be stopped', /has ended/.test(run('serve.ts', content, '--stop')) && await until(() => get(link, '/').then(() => false, () => true)).catch(() => true));
+  ok('and who waits for it ends too', await until(() => one.code !== null && two.code !== null) && !one.code && !two.code && /was stopped/.test(one.out) && !/started again/.test(one.out + two.out), one.out + two.out); await nap(600); ok('without starting it again', !existsSync(join(d, '.live/server.json')));
   await say('x', 'after the end'); ok('a page without its server keeps the answers', await until(async () => /can't be reached/.test(await see('#hint'))) && /after the end/.test(await b.js('review.answer().text')), await see('#hint')); ok('no errors', !b.errors.length, b.errors);
 }, async () => { if (existsSync(content)) run('serve.ts', content, '--stop'); await b.close(); });
