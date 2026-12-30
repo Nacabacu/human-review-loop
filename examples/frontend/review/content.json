@@ -1,4 +1,5 @@
 {"project": "Fern Street Plants", "id": "example-frontend", "theme": {"accent": "#1f5a3d"},
+ "leftOut": [{"what": "The rest of the site", "why": "This small example is only about the home page", "all": true}],
  "parts": [
   {"id": "decide", "name": "Decide", "group": "Your turn", "say": "Questions only you can answer.", "items": [
    {"id": "D1", "name": "Which top should the home page have?", "text": "The page is live with A. B and C are drafts.",

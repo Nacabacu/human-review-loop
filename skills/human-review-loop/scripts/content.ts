@@ -4,13 +4,14 @@ import { extname, join } from 'node:path';
 import { load, readText, save, sha } from './common.ts';
 import { chapters, markdown } from './markdown.ts';
 import { Media } from './media.ts';
+import { SUBJECTS } from './missing.ts';
 import type { Item, Option, Part, Pic, Section, Tree } from './types.ts';
 
 const words = (t: string) => new Set(t.split(' '));
 const ITEM_KEYS = words('id name name2 text text2 md html tag tags pics videos sounds facts colors links options advice why tick about cells head kind next print auto from');
 const SECTION_KEYS = words('id name intro items cols colLangs layout flow file maxSide gens trees');
-const PART_KEYS = words('id name group say sections items cols colLangs layout flow file intro maxSide gens trees');
-const TOP_KEYS = words('project id title intro lang lang2 theme parts maxSide quality');
+const PART_KEYS = words('id name group say sections items cols colLangs layout flow file intro maxSide gens trees holds');
+const TOP_KEYS = words('project id title intro lang lang2 theme parts maxSide quality leftOut');
 export const ID = '[A-Za-z0-9][\\p{L}\\p{N}_.\\-+~]*';
 const isId = new RegExp(`^${ID}$`, 'u'), COLOR = /^#[0-9a-fA-F]{6}$/;
 const isFile = (f: string) => existsSync(f) && statSync(f).isFile();
@@ -81,7 +82,10 @@ export class Content {
   #read() {
     const { raw, errors, warnings, base } = this, seen = new Set<string>(), names = new Set<string>(); this.#unknown(raw, TOP_KEYS, 'content');
     if (!raw.project) errors.push('content: "project" is missing');
+    const subjects = (x: unknown, where: string) => { for (const k of [x ?? []].flat()) if (!(k as string in SUBJECTS)) errors.push(`${where}: ${k} is not one of ${Object.keys(SUBJECTS).join(', ')}`); };
+    for (const l of raw.leftOut || []) { const where = `leftOut ${l.what || '?'}`; this.#unknown(l, new Set(['what', 'why', 'files', 'part', 'all']), where); if (!l.what || !l.why) errors.push(`${where}: say "what" is left out, and "why"`); subjects(l.part, where); }
     for (const p of raw.parts || []) {
+      subjects(p.holds, `part ${p.id}`);
       this.#unknown(p, PART_KEYS, `part ${p.id}`);
       for (const k of ['id', 'name']) if (!p[k]) errors.push(`a part has no "${k}"`);
       if (names.has(p.id)) errors.push(`the part id ${p.id} is used twice`);

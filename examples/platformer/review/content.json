@@ -5,6 +5,23 @@
   "accent": "#f2762e",
   "mode": "light"
  },
+ "leftOut": [
+  {
+   "what": "A map of the way",
+   "why": "There is only one: the levels come one after the other, as under Levels",
+   "part": "flow"
+  },
+  {
+   "what": "Icons",
+   "why": "The game has none yet",
+   "part": "icons"
+  },
+  {
+   "what": "Texts",
+   "why": "Nobody speaks. The few words on the screen are in the pictures of the levels",
+   "part": "words"
+  }
+ ],
  "parts": [
   {
    "id": "decide",
@@ -34,6 +51,7 @@
   {
    "id": "levels",
    "name": "Levels",
+   "holds": "screens",
    "group": "Your turn",
    "say": "The computer played each of them, without the crabs.",
    "items": [

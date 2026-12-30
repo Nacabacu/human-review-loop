@@ -26,7 +26,7 @@ const flow = [step('home', 'Open the page', 'No account is needed to look.', [['
   step('declined', 'Card declined', 'The bowls are kept until 1:20.', [['pay', 'Try again'], ['ready', 'Pay at counter']]), step('closed', 'Kitchen closed', 'Order now for the evening.', [['menu', 'For tonight']])];
 
 const numbers = [['open', 'Open', '18:00 to 3:00'], ['last', 'Last order', '2:40'], ['wait', 'Time until a bowl is ready', '12 minutes'], ['most', 'Most bowls in one order', '8'], ['keep', 'How long a basket is kept after a declined card', '7 minutes']];
-writeFileSync(join(import.meta.dirname, 'content.json'), JSON.stringify({ project: 'Red Stool Noodles', id: 'example-noodles', lang2: 'th', theme: { accent: '#c22534', mode: 'light' }, parts: [
+writeFileSync(join(import.meta.dirname, 'content.json'), JSON.stringify({ project: 'Red Stool Noodles', id: 'example-noodles', lang2: 'th', theme: { accent: '#c22534', mode: 'light' }, leftOut: [{ what: 'Plans and decisions', why: 'This example is about ordering a bowl, and nothing else', all: true }], parts: [
   { id: 'decide', name: 'Decide', group: 'Your turn', say: 'Questions only you can answer.', items: decide },
   { id: 'pages', name: 'Pages', group: 'Your turn', say: 'Every page. Tick what is good, comment on the rest.', layout: 'grid', items: pages.map(([p, s, n, t]) => thing(`P-${p}-${s}`, n, t, shot(s, p), { tags: [s] })) },
   { id: 'states', name: 'When something goes wrong', group: 'Your turn', say: 'Pages that nobody hopes to see.', layout: 'grid', items: states.map(([p, n, t]) => thing('S-' + p, n, t, shot('phone', p))) },

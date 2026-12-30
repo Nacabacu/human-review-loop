@@ -62,7 +62,9 @@ A page has three groups in its menu. This order matters, because it separates wh
 
 Nothing in the last two groups has a tick, and everything in them can be commented on.
 
-- **All means all.** Read the asset folders, routes, text files and design tokens with a script and say how many there are ("All 125 icons"). When you leave something out, say so on the page.
+- **One place for everything.** Someone who has never seen the project must be able to catch up from this page alone: what it is, the way through it, every screen, icon, picture, text and sound, what was decided and why, and every document. Begin `intro` with what it is and where it stands. Make the way through it a map (`flow`) with a screenshot on each step.
+- **All means all.** Read the asset folders, routes, text files and design tokens with a script and say how many there are ("All 125 icons"). Then let the script look for what you forgot: `node SKILL/scripts/missing.ts review/content.json`. Put each thing it names on the page, or into `leftOut` with a reason, which the page shows. Never write a reason only to make a line go away: "too much work" is not one.
+- **It can't see everything.** It compares files. Whether every screen, state and text is there, you check against the routes and text files yourself.
 - **Decisions** made on this page collect in a part *Decisions* by themselves. For older ones, give a part the id `decisions` and fill it from the project's own log (`file`). Without a log, collect them from documents, commit messages and this chat. Where no reason was written down, say that. Never invent one.
 - **Documents** go in with `file`, as they are. Where one no longer matches the project, say so beside it. Leave out what is not for everyone who may get the page: keys, contracts, private notes.
 
@@ -145,7 +147,7 @@ A page that shows last week's product makes the person review things that are go
 
 1. **Add the change** under *What I changed*, with a new number, a tick and one plain line. A change that was asked for on the page needs no such entry: say it with `--did`.
 2. **Bring the rest along**: new screenshots of what you touched, the guide, numbers, plans, decisions and documents that no longer fit.
-3. **Build and check.** Answers the person has not sent yet stay. A page that was opened with `serve.ts` changes by itself. Otherwise ask them to reload it.
+3. **Build and check.** The builder also says which new pictures, sounds and documents are not on the page yet. Answers the person has not sent yet stay. A page that was opened with `serve.ts` changes by itself. Otherwise ask them to reload it.
 
 Do this once when a piece of work is finished, not after each edit.
 

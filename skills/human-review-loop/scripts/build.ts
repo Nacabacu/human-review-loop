@@ -11,6 +11,7 @@ import { parseArgs } from 'node:util';
 import { escape, moment, readContent, sha, start, Stop, writeSafely } from './common.ts';
 import { Content } from './content.ts';
 import { itemsOf, putOnPage, remember, strangers, type Answered } from './rounds.ts';
+import { inShort } from './missing.ts';
 import type { PageData } from './types.ts';
 
 const ASSETS = join(import.meta.dirname, '../assets'), HELP = readFileSync(import.meta.filename, 'utf8').split('\n').slice(1, 7).map((l) => l.slice(3)).join('\n');
@@ -29,7 +30,7 @@ export async function build(file: string, { out, check = false }: { out?: string
   c.ledger(!errors.length && !check);
   try {
     const now: Answered = errors.length ? { round: 1, news: '', marks: {} } : await putOnPage(parts, media, base, warnings);
-    const odd = errors.length ? [] : strangers(parts); if (odd.length) warnings.push(`codes in texts that are not on this page: ${odd.slice(0, 8).join('; ')}${odd.length > 8 ? ` and ${odd.length - 8} more` : ''}. If one means a question or a thing from somewhere else, say in words what it was`);
+    const odd = errors.length ? [] : strangers(parts), gaps = errors.length ? '' : inShort(content, base); if (gaps) warnings.push(gaps); if (odd.length) warnings.push(`codes in texts that are not on this page: ${odd.slice(0, 8).join('; ')}${odd.length > 8 ? ` and ${odd.length - 8} more` : ''}. If one means a question or a thing from somewhere else, say in words what it was`);
     for (const w of warnings) console.log('look at:', w);
     if (errors.length) { console.log(errors.map((e) => 'WRONG: ' + e).join('\n')); throw new Stop('The page was not built'); }
     const n = itemsOf(parts).length;
@@ -44,7 +45,7 @@ export async function build(file: string, { out, check = false }: { out?: string
     const title = content.title || content.project + ': review', data: PageData = {
       project: content.project, id: content.id || content.project.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '-').replace(/^-+|-+$/g, ''), title, lang2: content.lang2 || '',
       intro: content.intro || '',
-      made: moment(), parts, round: now.round, news: now.news, code };
+      made: moment(), parts, round: now.round, news: now.news, code, ...(content.leftOut?.length ? { leftOut: content.leftOut.map((l: { what: string; why: string }) => [l.what, l.why]) } : {}) };
     const safe = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c'), asset = (f: string) => readFileSync(join(ASSETS, f), 'utf8');
     const fill: Record<string, string> = { LANG: escape(content.lang || 'en'), TITLE: escape(title), CSS: asset('page.css').replace(/%%(\w+)%%/g, (_, k) => theme[k]!), DATA: safe(data), MEDIA: safe(media.out), JS: asset('page.js') };
     writeSafely(page, asset('page.html').replace(/%%(LANG|TITLE|CSS|DATA|MEDIA|JS)%%/g, (_, k) => fill[k]!)); remember(base, code, now.marks);

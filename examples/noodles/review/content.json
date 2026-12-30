@@ -6,6 +6,13 @@
   "accent": "#c22534",
   "mode": "light"
  },
+ "leftOut": [
+  {
+   "what": "Plans and decisions",
+   "why": "This example is about ordering a bowl, and nothing else",
+   "all": true
+  }
+ ],
  "parts": [
   {
    "id": "decide",

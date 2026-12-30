@@ -23,7 +23,7 @@ export type Section = {
 };
 export type Part = { id: string; name: string; group: string; say: string; sections: Section[] };
 export type PageData = {
-  project: string; id: string; title: string; lang2: string; intro: string; made: string; parts: Part[]; round: number; news: string; code: string;
+  project: string; id: string; title: string; lang2: string; intro: string; made: string; parts: Part[]; round: number; news: string; code: string; leftOut?: [string, string][];
 };
 
 // What is kept in the project between two builds

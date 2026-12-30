@@ -12,11 +12,12 @@
 | `title`, `intro` | Default: "<project>: review" and one line on how the page works |
 | `lang`, `lang2` | Language codes of the page and of the second language (`name2`, `text2`), such as `en` and `th` |
 | `theme` | `{"accent": "#1f5a3d", "mode": "light" or "dark", "font": "path.woff2"}`. Take the color from the project, or choose one that suits it. Without `mode` the page follows the system. The font is for headings only; a list of fonts works too, such as one for each script |
+| `leftOut` | What is not on the page, and why: `[{"what": "The old sketches", "why": "Replaced in May", "files": ["art/old"]}]`. The start page shows it under "Not on this page". See [What is missing](#what-is-missing) |
 | `maxSide`, `quality` | Longest side of a picture in pixels (1600) and its quality (60). Lower them when the page is over 25 MB |
 
 ## Part and section
 
-A part is one entry in the menu: `id`, `name`, `group` (heading in the menu), `say` (one line about it), and either `items` or `sections`. Sections are tabs inside a part, each with `id`, `name`, `intro` and `items`. Use them for more than about 40 things.
+A part is one entry in the menu: `id`, `name`, `group` (heading in the menu), `say` (one line about it), and either `items` or `sections`. Sections are tabs inside a part, each with `id`, `name`, `intro` and `items`. Use them for more than about 40 things. A part can also have `holds`: see [What is missing](#what-is-missing).
 
 These work on a section, or on a part without sections:
 
@@ -49,6 +50,20 @@ Every item gets a Comment button. Only `id` and `name` are required (in a table:
 | `head` | In a table: a heading above this row. `pics` of a row stand below it: the screen where these words are, for example |
 | `from` | What this thing comes from: one id or a list. The parents may be in any part of the page. See Tree |
 | `print` | Normally left out. When a text, a picture or an option of an item changes, the page forgets its tick or answer and marks its comments as old, and the builder asks again for what was approved. Set it to your own version (`"2"`) when a new screenshot differs without meaning, such as an animation |
+
+## What is missing
+
+`scripts/missing.ts review/content.json` compares the page with the project, and the builder prints the short form. It asks for: `guide`, `flow`, `screens`, `look`, `pictures`, `icons`, `words`, `sound`, `films`, `numbers`, `plans`, `decisions`, `documents`. It knows a part or section by its name, or by what is in it (a map, colors, sounds, films, a `file`). Pictures, sounds, films and documents are compared file by file. For screens and texts it only sees that there is a part, not whether every one is in it.
+
+For each thing it names, do one of these:
+
+| | |
+|---|---|
+| Put it on the page | Nearly always right |
+| `"holds": "screens"` on the part, or a list | It is there, under another name |
+| `leftOut` with `"part": "sound"` | The project has none, or it is not for this page. `why` says which |
+| `leftOut` with `"files": ["art/old", "docs/contract.md"]` | These files or folders are not shown. Paths from the project's folder. For a sheet that is cut into single drawings on the page, too |
+| `leftOut` with `"all": true` | The person asked for one thing only. Nothing else is looked for |
 
 ## Tree
 

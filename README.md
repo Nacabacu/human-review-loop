@@ -31,6 +31,7 @@ Say it in your own words. For example:
 | You say | You get |
 |---|---|
 | "Set up human review in this project" | Your agent finds the screens, pictures, sounds, texts and documents, asks what it can't find out, and builds the first page |
+| "Put everything about this project on one page" | The map of the app, every screen, icon, picture and text, the decisions and all documents. What is not there is listed with the reason, so nothing is missing without you knowing |
 | "I have an idea for a game about soup. Set up human review" | The idea, a plan, the open questions with a recommendation for each, and first drafts of the screens. The page grows with the project |
 | "Let me review all the screens before we go on" | Every screen, to tick or comment on |
 | "Show me before and after" | Old and new, side by side |
@@ -139,7 +140,9 @@ You decide better when you can look things up. So the page doesn't only hold wha
 | **As it is now** | A guide to how it works, every screen, the current design, all assets, words, sounds, prices and rules, flows |
 | **Behind it** | Plans, every decision with its reason, documents |
 
-![The start page of the platform game's review: your turn, the game as it is now, and behind the game.](docs/start.png)
+Someone new can catch up from this page alone. Before your agent gives it to you, a script compares it with the project: pictures, icons, sounds, films and documents that are not on it are named, and so is a missing map, guide or list of decisions. Your agent adds them, or writes under **Not on this page** why they are not there.
+
+![The start page of the platform game's review: your turn, the game as it is now, behind the game, and what is not on the page and why.](docs/start.png)
 
 You can comment on all of it, from a palette to one chapter of the design document. What you decide on the page is added to the list of decisions by itself.
 

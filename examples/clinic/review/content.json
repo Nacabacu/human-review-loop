@@ -6,10 +6,18 @@
   "accent": "#5a45c4",
   "mode": "light"
  },
+ "leftOut": [
+  {
+   "what": "Icons and a logo",
+   "why": "The clinic has not chosen a logo, and the app uses drawings instead of icons",
+   "part": "icons"
+  }
+ ],
  "parts": [
   {
    "id": "book",
    "name": "Booking on a phone",
+   "holds": "screens",
    "group": "Your turn",
    "say": "What clients see.",
    "layout": "grid",
@@ -241,6 +249,7 @@
   {
    "id": "flow",
    "name": "The way to a visit",
+   "holds": "guide",
    "group": "The app as it is now",
    "say": "Every step, with the ways out.",
    "flow": true,

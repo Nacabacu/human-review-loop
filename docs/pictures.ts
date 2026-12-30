@@ -27,7 +27,7 @@ try {
   // one picture for each case, and what is behind it
   await go('platformer/review/human-review', 1180, 760); await show('this-round'); await top('L4'); await save('game');
   await go('clinic/review/human-review', 1180, 1010); await show('this-round'); await top('P-when'); await save('clinic');
-  await go('platformer/review/human-review', 1180, 970); await save('start');
+  await go('platformer/review/human-review', 1180, 1130); await save('start');
   await show('look'); await b.js('scrollTo(0, 0)'); await b.size(1180, 720, { scale: 2 }); await save('look');
   await go('noodles/review/human-review', 1180, 660); await show('decide'); await save('choose');
   await go('clinic/review/human-review', 1500, 600); await show('flow'); await b.js(`[...document.querySelectorAll('button')].find((x) => x.textContent === 'Whole map')?.click()`); await save('flow');
