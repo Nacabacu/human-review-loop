@@ -41,9 +41,9 @@ const isCode = (w: string) => (/\p{L}/u.test(w) && /\d/.test(w)) || /^[A-Z][^-]*
 /** A text in pieces: words, and the things whose code stands between them. */
 export function inWords(t: unknown, of = ''): (string | { code: string; i: Item | Past })[] {
   const text = String(t ?? ''), out: (string | { code: string; i: Item | Past })[] = []; let done = 0;
-  for (const m of text.matchAll(/(?<![\p{L}\p{N}_/#.@-])[A-Za-z0-9][\p{L}\p{N}_.\-+~]*/gu)) {
-    const code = m[0].replace(/[.\-+~]+$/, ''), i = code !== of && isCode(code) ? named(code) : undefined; if (!i || i.id === of) continue;
-    out.push(text.slice(done, m.index), { code, i }); done = m.index + code.length;
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_/#.@-])#?[A-Za-z0-9][\p{L}\p{N}_.\-+~]*/gu)) {
+    const code = m[0].replace(/^#|[.\-+~]+$/g, ''), i = code !== of && isCode(code) ? named(code) : undefined; if (!i || i.id === of) continue;
+    out.push(text.slice(done, m.index), { code, i }); done = m.index + (m[0][0] === '#' ? 1 : 0) + code.length;
   }
   return [...out, text.slice(done)];
 }

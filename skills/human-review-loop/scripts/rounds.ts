@@ -193,7 +193,10 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
     else if (line.length > 1) warnings.push(`${k}: asked for ${line.length} times now. Before the next try, go back to the last good state and write down how you understand it`);
     if (!i) {
       i = { id: k, name: a.name || k, print: '' }; extra.push(i);
-      const pics = (a.see || []).flatMap((x) => { const t = here.get(x), p = t?.pics?.findLast((q) => q.src); return t && p ? [{ ...p, label: t.name }] : []; }); if (pics.length) i.pics = pics;
+      // all of the result, not one picture of it: whoever asked for eight rooms wants to see eight
+      const from = (a.see || []).flatMap((x) => here.get(x) || []), named = <T extends { label?: string }>(t: Item, l: T[]): T[] => l.map((x) => ({ ...x, label: l.length === 1 || !x.label ? t.name : from.length > 1 ? `${t.name}: ${x.label}` : x.label }));
+      const pics = from.flatMap((t) => named(t, (t.pics || []).filter((p) => p.src))), videos = from.flatMap((t) => (from.length > 1 && (t.videos || []).length > 1 ? (t.videos || []).map((v) => ({ ...v, pair: [t.name, v.pair].filter(Boolean).join(': ') })) : t.videos || [])), sounds = from.flatMap((t) => named(t, t.sounds || []));
+      if (pics.length) i.pics = pics; if (videos.length) i.videos = videos; if (sounds.length) i.sounds = sounds;
       const { print: _, ...rest } = i; i.print = sha(sorted(rest), 8);
     } else {
       if (i.options && a.mark === now.get(k)) warnings.push(`${k}: answered in round ${r.round}, and still a question on the page. Take it out of the content`);

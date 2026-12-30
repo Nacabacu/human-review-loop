@@ -24,6 +24,8 @@ await test(async (d) => {
   ok('the sentence stays whole', (await texts('#i-N1 > p'))[0]!.startsWith('You decided this in Who asks for a goal?. It uses The face, not How fast is the crab?, an A4 page or N1. The crab and page-1.png stay.'), await texts('#i-N1 > p'));
   ok('what may be no code at all is only named', /codes in texts that are not on this page: N1 \(A4\); N2 \(K7\)/.test(o), o);
   ok('also in a text with Markdown, but not in code', JSON.stringify(await texts('#i-N2 .doc .ref')) === '["Goals"]' && (await texts('#i-N2 .doc'))[0] === 'Drawn new for Goals, as N1 said, not for K7.', await texts('#i-N2 .doc'));
+  await page(D1, { ...N2, md: '| Goal | New |\n|---|---|\n| Start | #N1, #D1 (3) and C#D1 |' }, N1, crab); await b.js(`review.open(review.data.parts[0])`);
+  ok('a # before it is no hindrance', JSON.stringify(await texts('#i-N2 td:last-child')) === '["Goals, Who asks for a goal? (3) and C#D1"]', await texts('#i-N2 td')); await page(D1, N1, N2, crab); await b.js(`review.open(review.data.parts[0])`);
   await press('#i-N2 .ref'); ok('with the same card', /N1 P\s*Goals/.test((await texts('#peek'))[0]!)); await b.js(`document.querySelector('#peek').hidePopover()`); await nap(80);
   await press('#i-N1 .ref'); ok('a click says what it is, on the spot', (await b.js(`document.querySelector('#peek').matches(':popover-open')`)) && /D1 P\s*Who asks for a goal\?\s*Now nobody does\./.test((await texts('#peek'))[0]!), await texts('#peek'));
   await b.js(`document.querySelector('#peek').hidePopover()`); await nap(80); ok('and it closes', !(await texts('#peek'))[0]);

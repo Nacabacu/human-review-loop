@@ -219,7 +219,7 @@ This makes it a round (`review/rounds/1.json`), remembers what each approved thi
 node SKILL/scripts/answer.ts review/content.json --did C-frog "Its eyes are further apart" --did D1 "7 hops, for beginners only" --see D1 L3 --not-done L2 "The engine can't do this" --unchecked "Sound on a phone"
 ```
 
-`--see` names the thing on the page where the result of a decision can be seen. `--not-done` is honest and welcome. **You never close anything yourself**: the page shows the last comment, what you did, and both pictures with a ring where the person pointed. Only their "Looks good" closes it. Write the line for `--did` so that it answers the comment by itself: what is different now, and what else changed because of it. It stands first; the `text` of the thing is folded away when it is long.
+`--see` names the thing on the page where the result of a decision can be seen: all its pictures, films and sounds then stand beside the person's own words too, so name the one thing that shows this result and nothing else. `--not-done` is honest and welcome. **You never close anything yourself**: the page shows the last comment, what you did, and both pictures with a ring where the person pointed. Only their "Looks good" closes it. Write the line for `--did` so that it answers the comment by itself: what is different now, and what else changed because of it. It stands first; the `text` of the thing is folded away when it is long.
 
 **Then update the page:**
 
