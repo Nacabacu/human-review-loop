@@ -12,7 +12,7 @@ npx skills add Nacabacu/human-review-loop
 
 Or tell your agent: "Install the skill at github.com/Nacabacu/human-review-loop." Then say **"Set up human review in this project."**
 
-![The loop: your agent builds one page, you look at it and press Send, all of it goes straight to your agent, and it makes the changes and builds the next page. It ends when everything looks good to you.](docs/diagram.svg)
+<p align="center"><img src="docs/loop.gif" width="640" alt="A review page of a game. The pointer clicks on a friendly gull, and somebody types: Much too friendly. He steals my letters! They press Send, and the comment flies to the agent. The next page shows the gull before and now, with an angry eye and a stolen letter. They press Looks good."></p>
 
 ## When you need it
 
@@ -97,7 +97,7 @@ You need [Node](https://nodejs.org) 22.18 or newer, and Chrome, Chromium or Edge
 
 ## How the loop goes
 
-![Six steps: everything on one page, a click on a crab with a comment, the Send button, the agent with all of it, what you said beside what was done, and a warning that an approved level has changed.](docs/loop.gif)
+![The loop: your agent builds one page, you look at it and press Send, all of it goes straight to your agent, and it makes the changes and builds the next page. It ends when everything looks good to you.](docs/diagram.svg)
 
 - **Nothing gets lost.** You answer everything at once, and it is saved before anything is changed. What you skipped is listed too, so silence never counts as a yes.
 - **What you approved stays approved.** It is folded away, so each round is shorter than the last. If it changes, it comes back first.
