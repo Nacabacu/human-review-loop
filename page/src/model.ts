@@ -74,18 +74,32 @@ export function paired(list: Pic[]): { pairs: Placed[][]; rest: Placed[] } {
   list.forEach((p, n) => { if (p.pair === undefined) rest.push({ p, n }); else pairs.set(p.pair, [...(pairs.get(p.pair) || []), { p, n }]); });
   return { pairs: [...pairs.values()], rest };
 }
-/** The pictures of a question, sorted by answer: "A: at the start" belongs to A, "Now: at the start" to how it is. Then they can stand in the same place. */
-export type Side = { k: string; text: string; pics: Map<string, { p: Pic; n: number }> };
-export function sides(i: Item): { list: Side[]; where: string[]; used: Set<number> } | null {
-  const o = i.options; if (!o || Object.values(o).some((x) => x.video)) return null;
-  const list = [{ k: 'Now', text: '', pics: new Map() }, ...Object.entries(o).map(([k, x]) => ({ k, text: x.text, pics: new Map() }))] as Side[], used = new Set<number>(), of = (k: string) => list.find((s) => s.k === k)!, own = (i.pics || []).length;
+/** What belongs to one answer of a question: "A: at the start" to A, "Now: at the start" to how it is. Then it stands in the card of that answer, and nowhere else. */
+export type Shown = { p: Pic; n: number; label?: string };
+export type Side = { k: string; text: string; pics: Map<string, Shown>; films: { v: Clip; where: string }[]; sounds: { s: Clip; n: number; where: string }[] };
+/** where: the situations to switch between. used, films, sounds: what the answers show, so that it is not shown again above them. */
+export type Sides = { list: Side[]; where: string[]; used: Set<number>; films: Set<Clip>; sounds: Set<Clip> };
+const wordsOf = (t: string): string[] => t.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+export function sides(i: Item): Sides | null {
+  const o = i.options; if (!o) return null;
+  const list: Side[] = [['Now', ''], ...Object.entries(o).map(([k, x]) => [k, x.text])].map(([k, text]) => ({ k: k!, text: text!, pics: new Map(), films: [], sounds: [] })), of = (k: string) => list.find((s) => s.k === k)!, own = (i.pics || []).length;
+  const owner = (label = ''): [Side, string] | null => { const is = label.match(/^(.+), (?:now|today)$/i); if (is) return [list[0]!, is[1]!]; const m = label.match(/^(?:(now|as it is now|today)|([A-Z]))\s*(?:[:.,)]\s*(.*))?$/i), s = m && (m[1] ? list[0] : list.find((x) => x.k === m[2])); return s ? [s, (m![3] || '').trim()] : null; };
+  const used = new Set<number>(), films = new Set<Clip>(), sounds = new Set<Clip>();
   allPics(i).forEach((p, n) => {
     if (n >= own) { const s = of(p.label), first = [...list[0]!.pics.keys()][0] ?? ''; if (!s.pics.size) s.pics.set(list[0]!.pics.size === 1 ? first : '', { p, n }); return; }
-    const m = p.label.match(/^(?:(now|as it is now|today)|([A-Z]))\s*(?:[:.,)]\s*(.*))?$/i), s = m && (m[1] ? list[0] : list.find((x) => x.k === m[2])); if (!s || !p.src || isBefore(p)) return; // what an answer of an older question looked like is no picture of this one
-    const where = (m![3] || '').trim(); if (s.pics.has(where)) return; s.pics.set(where, { p, n }); used.add(n);
+    const at = owner(p.label); if (!at || !p.src || isBefore(p) || at[0].pics.has(at[1])) return; // what an answer of an older question looked like is no picture of this one
+    at[0].pics.set(at[1], { p, n }); used.add(n);
   });
-  const full = list.filter((s) => s.pics.size); if (full.filter((s) => s.k !== 'Now').length < 2) return null;
-  return { list: list.filter((s) => s.k !== 'Now' || s.pics.size), where: [...new Set(full.flatMap((s) => [...s.pics.keys()]))], used };
+  for (const v of i.videos || []) { const at = v.pair === undefined && owner(v.label); if (at) { at[0].films.push({ v, where: at[1] }); films.add(v); } }
+  for (const [k, x] of Object.entries(o)) if (x.video && !of(k).films.some(({ v }) => v.src && v.src === x.video!.src)) of(k).films.unshift({ v: x.video, where: '' });
+  (i.sounds || []).forEach((s, n) => { const at = owner(s.label); if (at) { at[0].sounds.push({ s, n, where: at[1] }); sounds.add(s); } });
+  if (list.filter((s) => s.k !== 'Now' && (s.pics.size || s.films.length || s.sounds.length)).length < 2) return null;
+  // "A: goblins", "B: hamsters": that is what the answer is, and no situation in which all of them can be seen
+  const alone = (s: Side) => [...s.pics.keys()].filter((w) => w && !list.some((x) => x !== s && x.pics.has(w))), single = list.map((s) => [s, alone(s)] as const).filter(([, l]) => l.length);
+  if (single.filter(([s]) => s.k !== 'Now').length > 1) for (const [s, [w]] of single) if (!s.pics.has('')) { const words = wordsOf(s.text), x = s.pics.get(w!)!; s.pics = new Map([...s.pics].map(([k, v]) => (k === w ? ['', { ...x, ...(s.k !== 'Now' && wordsOf(w!).every((t) => words.includes(t)) ? {} : { label: w! }) }] : [k, v]))); }
+  // the same picture once more, without a letter, says nothing new
+  const shown = new Set(list.flatMap((s) => [...s.pics.values()].map((x) => x.p.src))); (i.pics || []).forEach((p, n) => { if (p.src && shown.has(p.src) && !p.pins && !isBefore(p) && p.pair === undefined) used.add(n); });
+  return { list: list.filter((s) => s.k !== 'Now' || s.pics.size || s.films.length || s.sounds.length), where: [...new Set(list.filter((s) => s.pics.size > 1).flatMap((s) => [...s.pics.keys()]))], used, films, sounds };
 }
 export const squeeze = (t: string, n = 150): string => { t = t.replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
 
