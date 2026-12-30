@@ -34,9 +34,18 @@ Say it in your own words. For example:
 | "Put everything about this project on one page" | The map of the app, every screen, icon, picture and text, the decisions and all documents. What is not there is listed with the reason, so nothing is missing without you knowing |
 | "I have an idea for a game about soup. Set up human review" | The idea, a plan, the open questions with a recommendation for each, and first drafts of the screens. The page grows with the project |
 | "Let me review all the screens before we go on" | Every screen, to tick or comment on |
+| "Let me check every text" | Each text beside a picture of its screen. Point at a text, and its place on the screen lights up |
 | "Show me before and after" | Old and new, side by side |
-| "Film how the card flips, so I can check it" | A short film of it on the page |
+| "Film how the card flips, before and after" | Both films side by side. One button plays them together, also slowly |
 | "Which of these three designs?" | Pictures to choose from |
+
+Point at a text, and its place on the screen lights up:
+
+![A list of texts beside a picture of their screen. The mouse is on one text, and a frame shows where it stands on the screen.](docs/texts.png)
+
+When a jump, a flip or a transition changes, the films of before and after play together, also slowly:
+
+![Two films of the same jump side by side, "When you wrote this" and "Now", with one button and one slider for both.](docs/films.png)
 
 ### Send your feedback straight to your agent
 

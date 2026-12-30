@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { sha, start, Stop } from './common.ts';
+import { flowsIn } from './mermaid.ts';
 
 const SKIP = new Set('node_modules dist build out target vendor Pods DerivedData Carthage coverage venv env bin obj Library Temp Logs review test-results playwright-report __pycache__ fixtures __tests__ __mocks__'.split(' '));
 const PICTURES = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.svg']), SOUNDS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac']), FILMS = new Set(['.mp4', '.mov', '.webm', '.m4v']);
@@ -77,6 +78,7 @@ function report(f: Found): string {
   list('How to run it', f.run); if (f.port) L.push(`Its address is probably http://localhost:${f.port}`); if (f.app.ios) L.push(`iOS app: ${f.app.ios}`); if (f.app.android) L.push(`Android app: ${f.app.android}`); if (f.app.schemes.length) L.push(`Links that open the app: ${f.app.schemes.map((s) => s + '://').join(' ')}`);
   list(`Screens, by ${f.from}`, f.screens.map((s) => `${s.url || s.id}  ${s.name}`), 40); list('Documents', f.docs.map((d) => `${d.file}  "${d.title}", ${d.words} words`), 20);
   const folders = (m: Map<string, string[]>) => [...m].sort((a, b) => b[1].length - a[1].length).map(([d, l]) => `${d}: ${l.length}`); list('Folders with pictures', folders(f.pictures)); list('Folders with sounds', folders(f.sounds)); list('Films', f.films); list('Words and translations', f.words); list('Colors and styles', f.colors);
+  const maps = flowsIn(f.root, f.docs); list('Flow charts in documents', maps.map((d) => `${d.file}: ${d.charts.map((c) => c.name).join(', ')}`));
   const q = unknown(f); if (q.length) L.push('What this program can\'t tell. Look in the project first, then ask the person:', ...q.map((x) => '  ' + x)); return L.join('\n');
 }
 
@@ -115,6 +117,7 @@ function write(f: Found, fresh: boolean): string[] {
     const folders = (m: Map<string, string[]>, keep = (_: string) => true) => inUse(m).map(([d, l]): [string, string[]] => [d, l.filter(keep)]).filter(([, l]) => l.length).sort((a, b) => b[1].length - a[1].length);
     const pictures = (icons: boolean) => folders(f.pictures, (x) => isIcon(x) === icons).map(([d, l]) => ({ id: 'a' + sha(d + (icons ? '/icons' : ''), 5), name: word(basename(d === '.' ? f.name : d)), layout: 'grid', maxSide: icons ? 200 : 500, items: l.slice(0, MOST).map((x) => ({ id: 'A-' + sha(x, 6), name: short(x), pics: ['../' + x] })) }));
     const art = pictures(false), icons = pictures(true), sound = folders(f.sounds).map(([d, l]) => ({ id: 's' + sha(d, 5), name: word(basename(d)), layout: 'grid', items: l.slice(0, MOST).map((x) => ({ id: 'S-' + sha(x, 6), name: short(x), sounds: [{ label: 'Play', src: '../' + x }] })) }));
+    const flows = flowsIn(f.root, f.docs); if (flows.length === 1) parts.push({ id: 'flow', name: 'Flows', group: now, say: 'Every way through it.', flow: true, file: '../' + flows[0]!.file }); else if (flows.length) parts.push({ id: 'flow', name: 'Flows', group: now, say: 'Every way through it.', sections: flows.map((d) => ({ id: 'w' + sha(d.file, 5), name: word(basename(d.file).replace(/\.\w+$/, '')), flow: true, file: '../' + d.file })) });
     const colors = f.colors.map((x) => ({ id: 'L-' + sha(x, 6), name: `Colors in ${basename(x)}`, colors: [...new Map([...text(x).matchAll(/([A-Za-z][\w-]*)["']?\s*:\s*["']?(#[0-9a-fA-F]{6})\b/g)].map((m) => [m[1]!, m[2]!]))].slice(0, 60) })).filter((x) => x.colors.length);
     if (colors.length) parts.push({ id: 'look', name: 'Look', group: now, say: 'The colors it uses now.', items: colors });
     if (art.length) parts.push({ id: 'assets', name: 'Pictures', group: now, say: 'Every picture the project uses.', sections: art }); if (icons.length) parts.push({ id: 'icons', name: 'Icons and logo', group: now, say: 'Every icon the project uses.', sections: icons }); if (sound.length) parts.push({ id: 'sounds', name: 'Sounds', group: now, say: 'Press play.', sections: sound });

@@ -86,6 +86,10 @@ article>p{margin:6px 0 0;max-width:72ch}
 .clear-back{background:repeating-conic-gradient(light-dark(#e9e9ee,#2b2d35) 0 25%,transparent 0 50%) 0 0/20px 20px}
 figure{display:inline-block;max-width:100%;vertical-align:top;margin:12px 12px 0 0}figcaption{color:var(--soft);font-size:14px;font-weight:600;margin-top:4px}
 video{display:block;max-width:100%;max-height:520px;border-radius:8px;background:#000}
+.films{margin-top:14px;max-width:none}.films figure{display:block;margin:0;min-width:0}.films video,.pick video{width:100%;max-height:70vh;object-fit:contain}.films .now .tag{background:var(--ink);color:var(--card)}.pick video,.pick .nofilm{grid-column:1/-1;margin-top:6px}
+.nofilm{display:grid;place-content:center;gap:4px;min-height:180px;padding:16px;border:1.5px dashed var(--line);border-radius:8px;text-align:center;color:var(--soft)}
+.films .together,.pick .together{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;grid-column:1/-1;margin-top:10px}.together button{min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-weight:600}.together button:hover{border-color:var(--ink)}.together button[aria-pressed=true]{background:var(--ink);color:var(--card)}.together input{flex:1 1 140px;min-width:0;height:40px;accent-color:var(--accent)}
+@media(max-width:700px){.films>div:has(.broad){grid-template-columns:1fr}}
 .sounds,.links,.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .links a{color:var(--ink);font-weight:600;text-underline-offset:3px;padding:6px 0;margin-right:10px}
 .play:before{content:"\25B6\FE0E\00a0\00a0"}.play.on:before{content:"\25A0\00a0\00a0"}
@@ -128,6 +132,15 @@ p.news{margin:0 0 20px}.news p{margin:0}
 .rows td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;white-space:pre-line}
 .rows td:last-child{width:120px;text-align:right}
 .rows .headrow td{padding-top:26px;font:700 18px var(--head);text-align:left}
+.beside{display:grid;grid-template-columns:230px minmax(0,1fr);gap:8px 20px;align-items:start;margin:0 0 38px}.beside.frames{grid-template-columns:minmax(230px,34%) minmax(0,1fr)}.beside.bare,.beside.flat{grid-template-columns:minmax(0,1fr)}.beside>h3{grid-column:1/-1;margin:0}.beside>*{min-width:0}
+.shown{position:sticky;top:12px;z-index:2}.shown .pics{margin:0;grid-template-columns:1fr}.shown .pic img{max-height:calc(100vh - 190px)}.beside.flat .shown{top:0;padding:8px 0;background:var(--bg)}.beside.flat .marked,.beside.flat .shown .pic img{max-height:46vh}.beside .rows{table-layout:fixed}.beside .rows td{overflow-wrap:anywhere}.beside .rows th{position:static}
+/* a text and its frame on the picture light up together */
+.marked{--mark:#d6246b;position:relative;max-height:calc(100vh - 160px);overflow:auto;overscroll-behavior:auto;border-radius:8px}.marked>div{position:relative}.beside.flat .marked>div{max-width:900px}
+.marked button{display:block;width:100%;padding:0;border:0;min-height:0;border-radius:8px}.marked .pic{margin:0}.marked .pic img,.beside.flat .marked .pic img{max-height:none;object-fit:fill}
+.marked .frame{position:absolute;box-sizing:content-box;margin:-4px;padding:2px;border:2px solid var(--mark);border-radius:5px;background:none}.marked .frame:hover{border-color:var(--mark)}
+.frame b,.rows .no{display:grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border:0;border-radius:11px;background:#d6246b;color:#fff;font:700 13px/1 system-ui;font-variant-numeric:tabular-nums}.frame b{position:absolute;right:-13px;top:-13px;box-shadow:0 0 0 1px #fff}.frame.end b{right:auto;left:-6px}
+.marked .frame.lit{z-index:1;border-width:4px;margin:-6px;background:rgb(255 61 127/.28);box-shadow:0 0 0 2px #fff}
+.rows td:has(>.no){position:relative;padding-left:42px}.rows .no{position:absolute;left:11px;top:11px;min-height:0}.rows .no::after{content:"";position:absolute;inset:-9px}.rows .lit td{background:color-mix(in srgb,#d6246b 13%,transparent)}.rows .lit .no{box-shadow:0 0 0 3px color-mix(in srgb,#d6246b 40%,transparent)}
 .rows .issaid td{background:color-mix(in srgb,var(--said) 9%,transparent)}
 .rows .isgood td{background:color-mix(in srgb,var(--good) 9%,transparent)}
 .rows .acts{margin:0;justify-content:flex-end}.rows .acts button{min-height:36px;padding:4px 11px;font-size:14px}
@@ -150,6 +163,7 @@ p.news{margin:0 0 20px}.news p{margin:0}
 .map text{font:600 13.5px system-ui;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:6px;stroke-linejoin:round;text-anchor:middle}
 .map button{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:8px;line-height:1.25;font-size:15px;text-align:center;background:var(--bg);overflow:hidden}
 .map .pic{flex:1;min-height:0;margin:0;outline:0;border-radius:0;background:none}.map .pic img{height:100%;object-fit:contain}
+.map .pic.long{height:100%;display:flex;justify-content:center}.map .pic.long img{width:74px;object-fit:cover;object-position:top}
 .map .start-step,.map .end-step{border-radius:24px}.map .choice-step{border-style:dashed;border-color:var(--soft)}
 .map .away-step{border-style:dotted;border-radius:24px;color:var(--soft)}.mapsize{align-items:center}.mapsize .count{margin:0 0 0 6px}
 .map .isgood{border:2px solid var(--good)}.map .issaid{border:2px solid var(--said)}
@@ -220,6 +234,8 @@ dialog::backdrop{background:#000b}
   .news dl div,.leftout div{grid-template-columns:1fr;gap:0}
   h1{font-size:26px}article{padding:14px}
   #big{padding:12px}#big header h3{order:-1;flex:1 1 100%}#big header{flex-wrap:wrap}
+  .beside,.beside.frames{grid-template-columns:minmax(0,1fr)}.shown{position:static;max-width:230px}.beside.flat .shown{max-width:none}
+  .beside.frames .shown,.beside.flat.frames .shown{position:sticky;top:52px;max-width:none;padding:8px 0;background:var(--bg)}.beside.frames .marked{max-height:38vh}.beside.frames:not(.flat) .marked>div{max-width:300px;margin:0 auto}
   .rows,.rows tbody{display:block}.rows tr{display:grid;border-bottom:1px solid var(--line);padding:8px 0}.rows tr.names{display:none}
   .rows td{border:0;padding:3px 12px}.rows td:last-child{width:auto}.rows .acts{justify-content:flex-start}.rows td:empty{display:none}.rows td[data-col]:not(:empty):before{content:attr(data-col);display:block;font:600 13px system-ui;color:var(--soft)}
 }

@@ -29,8 +29,9 @@ export const openAsks = (all: Round[]): Map<string, [Round, Ask]> => new Map(all
 // ---- what a thing looks like now
 /** The files of a thing. The pictures of its options count too, under their letter. */
 function shown(i: Item, kind: 'pics' | 'sounds' | 'videos'): Shown[] {
-  const more = kind === 'pics' ? Object.entries(i.options || {}).filter(([, o]) => o.pic).map(([k, o]) => ({ ...o.pic!, label: k })) : [];
-  return [...((i[kind] || []) as (Pic | Clip)[]), ...more].filter((x): x is Shown => !!x.src);
+  const more: (Pic | Clip)[] = kind === 'pics' ? Object.entries(i.options || {}).filter(([, o]) => o.pic).map(([k, o]) => ({ ...o.pic!, label: k })) : [];
+  if (kind === 'videos') more.push(...Object.entries(i.options || {}).filter(([, o]) => o.video).map(([k, o]) => ({ ...o.video!, label: k })));
+  return [...((i[kind] || []) as (Pic | Clip)[]), ...more].filter((x): x is Shown => !!x.src && !(x as Pic).screen);
 }
 /** Everything a person judges about a thing. Not: advice, tags, whether it has a tick. */
 function snapshot(i: Item, media: Media): Snapshot {
@@ -55,6 +56,7 @@ export function keep(i: Item, media: Media, base: string): Snapshot {
   return snapshot(i, media);
 }
 
+const onScreen = (i: Item) => !!i.pics?.some((p) => p.screen);
 const pictures = (i: Item, media: Media): Now[] => shown(i, 'pics').map((x) => ({ label: x.label || '', sha: media.sha(x.src), key: x.src }));
 
 /** The pictures of now that nobody has seen yet, each with the kept one it replaces.
@@ -65,7 +67,7 @@ function pairs(old: Kept[], now: Now[], media: Media): [Kept | null, Now][] {
     const same = old.filter((o) => media.same(o, n)), twin = old.find((o) => o.label === n.label) || null, last = old.at(-1) || null;
     if ((last && same.includes(last)) || (twin && same.includes(twin))) continue;
     if (same.length && !twin && now.length > 1) continue; // the older state under a new name
-    out.push([twin || last, n]);
+    out.push([twin || (now.length > 1 ? null : last), n]); // one new picture among several replaces nothing: the last old one may show something else
   }
   return out;
 }
@@ -81,7 +83,7 @@ function differences(old: Snapshot, i: Item, media: Media): [string[], string[]]
     else if (k === 'cells') was.push(...(a || []).filter((x: unknown, n: number) => n >= (b || []).length || b[n] !== x).map(String));
     else if (typeof a === 'string' && k !== 'html') was.push(a.length < 300 ? a : a.slice(0, 300) + '…');
   }
-  const kept = old.pics || [], pics = pictures(i, media), p = pairs(kept, pics, media);
+  const kept = onScreen(i) ? [] : old.pics || [], pics = pictures(i, media), p = pairs(kept, pics, media);
   if (p.length || (kept.length && !pics.some((n) => media.same(kept.at(-1)!, n)))) what.push(p.length < 2 ? 'picture' : 'pictures');
   for (const kind of ['sounds', 'videos'] as const) if (!equal((old[kind] || []).map((x) => x.sha).sort(), (now[kind] || []).map((x) => x.sha).sort())) what.push(CLIPS[kind]);
   return [what, was];
@@ -90,16 +92,27 @@ function differences(old: Snapshot, i: Item, media: Media): [string[], string[]]
 // ---- putting it on the page
 /** Shows the kept picture beside the one of now. The other pictures of the thing stay behind them. */
 function sideBySide(i: Item, old: Snapshot, label: string, media: Media, base: string): boolean {
-  const p = pairs(old.pics || [], pictures(i, media), media); if (!p.length || !i.pics?.length) return false;
+  const p = onScreen(i) ? [] : pairs(old.pics || [], pictures(i, media), media); if (!p.length || !i.pics?.length) return false;
   const changed = new Set(p.map(([, n]) => n.sha)), used = new Set<string>(), front: Pic[] = [];
   for (const [o, n] of p) {
     const q = i.pics.find((x) => x.src && x.label === n.label); if (!q) continue;
     const more = p.length > 1 ? n.label + ': ' : '', pair = p.length > 1 ? n.label : '';
     if (o) { used.add(o.sha); front.push({ ...(o.pixel ? { pixel: 1 } : {}), label: more + label, pair, tag: label, src: existsSync(join(base, o.file)) ? media.add(o.file, i.id) : null }); }
-    front.push({ ...q, label: more ? more + 'now' : 'Now', pair, tag: 'Now', now: 1 });
+    front.push({ ...q, label: more ? more + 'now' : o || !n.label ? 'Now' : n.label, pair, tag: 'Now', now: 1 });
   }
   const names = new Set(front.map((x) => x.label)), rest = i.pics.filter((x) => x.src && !used.has(media.sha(x.src)) && !changed.has(media.sha(x.src)) && !names.has(x.label));
   i.pics = [...front, ...rest]; return true;
+}
+
+/** The same for films: the kept one plays beside the one of now. */
+function filmsBeside(i: Item, old: Snapshot, label: string, media: Media, base: string): boolean {
+  const now = (i.videos || []).filter((v) => v.src), was = old.videos || [], fresh = now.filter((v) => !was.some((o) => o.sha === media.sha(v.src!))); if (!fresh.length || !was.length) return false;
+  const front: Clip[] = [], used = new Set<Clip>();
+  for (const v of fresh) {
+    const o = was.find((x) => x.label === (v.label || '')) || (now.length > 1 ? null : was.at(-1)!); if (!o || !existsSync(join(base, o.file))) continue;
+    const pair = now.length > 1 ? v.label || '' : ''; used.add(v); front.push({ label, pair, tag: label, src: media.add(o.file, i.id) }, { ...v, label: 'Now', pair, tag: 'Now', now: 1 });
+  }
+  if (!front.length) return false; const rest = i.videos!.filter((v) => !used.has(v)); if (rest.length === 1) delete rest[0]!.pair; i.videos = [...front, ...rest]; return true;
 }
 
 const wordsOf = (r: Round, a: Ask): Said => ({ round: r.round, words: a.said, did: a.did || '', ...(a.done === false ? { no: 1 } : {}) });
@@ -144,7 +157,7 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
     const [what, was] = differences(a, i, media);
     if (!what.length) { quiet++; delete i.tick; i.yes = a.round; i.tag ||= `Your yes, ${day(a.date)}`; continue; }
     i.tick = true; i.lost = { round: a.round, what, was, why }; first.push(k);
-    sideBySide(i, a, 'You approved this', media, base); i.print = sha(i.print + sorted(i.lost), 8);
+    sideBySide(i, a, 'You approved this', media, base); filmsBeside(i, a, 'You approved this', media, base); i.print = sha(i.print + sorted(i.lost), 8);
     const kept = a.pics?.at(-1)?.file;
     if (!why) warnings.push(`${k}: the person approved this in round ${a.round}, and it has changed since (${what.join(', ')}). Not on purpose? Put it back${kept ? ` (review/${kept})` : ''}. On purpose? Say why with: answer.ts ... --also ${k} "why"`);
   }
@@ -160,7 +173,7 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
     } else {
       if (i.options && a.mark === now.get(k)) warnings.push(`${k}: answered in round ${r.round}, and still a question on the page. Take it out of the content`);
       if (a.was) {
-        const seen = sideBySide(i, a.was, 'When you wrote this', media, base);
+        const seen = [sideBySide, filmsBeside].map((f) => f(i!, a.was!, 'When you wrote this', media, base)).some(Boolean);
         if (a.did && a.done !== false && !seen && !differences(a.was, i, media)[0].length) warnings.push(`${k}: you say it is done, and it still looks exactly as it did when the comment was written`);
       }
     }

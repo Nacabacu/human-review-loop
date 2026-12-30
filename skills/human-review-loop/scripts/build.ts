@@ -30,7 +30,7 @@ export async function build(file: string, { out, check = false }: { out?: string
   c.ledger(!errors.length && !check);
   try {
     const now: Answered = errors.length ? { round: 1, news: '', marks: {} } : await putOnPage(parts, media, base, warnings);
-    const odd = errors.length ? [] : strangers(parts), gaps = errors.length ? '' : inShort(content, base); if (gaps) warnings.push(gaps); if (odd.length) warnings.push(`codes in texts that are not on this page: ${odd.slice(0, 8).join('; ')}${odd.length > 8 ? ` and ${odd.length - 8} more` : ''}. If one means a question or a thing from somewhere else, say in words what it was`);
+    const odd = errors.length ? [] : strangers(parts), gaps = errors.length ? '' : inShort(content, base); if (gaps) warnings.push(gaps); if (c.still.length) warnings.push(`about something that moves, and without a film: ${c.still.slice(0, 12).join(', ')}${c.still.length > 12 ? ` and ${c.still.length - 12} more` : ''}. A person can't judge that from a picture. Film it before and after ("videos"), or say why not: {"label": "Before", "src": null, "why": "…"}`); if (odd.length) warnings.push(`codes in texts that are not on this page: ${odd.slice(0, 8).join('; ')}${odd.length > 8 ? ` and ${odd.length - 8} more` : ''}. If one means a question or a thing from somewhere else, say in words what it was`);
     for (const w of warnings) console.log('look at:', w);
     if (errors.length) { console.log(errors.map((e) => 'WRONG: ' + e).join('\n')); throw new Stop('The page was not built'); }
     const n = itemsOf(parts).length;
@@ -51,6 +51,7 @@ export async function build(file: string, { out, check = false }: { out?: string
     writeSafely(page, asset('page.html').replace(/%%(LANG|TITLE|CSS|DATA|MEDIA|JS)%%/g, (_, k) => fill[k]!)); remember(base, code, now.marks);
     const size = statSync(page).size / 1e6; console.log(`${page}\n${parts.length} parts, ${n} things, ${Object.keys(media.out).length} files inside, ${size.toFixed(1)} MB`);
     if (now.news) console.log(`round ${now.round}: ${now.news}`);
+    if (c.placed[1]) console.log(`${c.placed[0]} of ${c.placed[1]} texts stand under a picture of their screen`);
     if (media.full) console.log(`look at: pictures went in at full size (${media.full})`);
     if (size > 25) console.log('look at: over 25 MB is slow to send and to open on a phone. Lower maxSide or quality, or leave parts out');
     return page;

@@ -10,13 +10,13 @@ const RED: Color = [200, 30, 30], BLUE: Color = [30, 30, 200], GREEN: Color = [3
 const ASK = 'Please change:\n1. [newt] P: Newt\n   About: Picture\n   → too sad\n     \n     and too small\n   → At 25% from the left, 40% from the top: eyes\n';
 
 class Review {
-  p: Project; out = ''; data!: PageData; on!: Record<string, Item>; first: string[] = [];
+  p: Project; out = ''; data!: PageData; on!: Record<string, Item>; first: string[] = []; more: object[] = [];
   items: any[] = [{ id: 'D1', name: 'Which (one)?', options: { A: 'This', B: 'That' }, advice: 'A' },
     { id: 'frog', name: 'Frog', text: 'Hops.', tick: true, facts: [['Cost', 1]], pics: [{ label: 'Before', src: 'old.png' }, { label: 'After', src: 'a.png' }] },
     { id: 'newt', name: 'Newt', tick: true, pics: ['b.png'] }];
   constructor(p: Project) { this.p = p; p.file('old.png', png(RED)); p.file('a.png', png(BLUE)); p.file('b.png', png(BLUE)); }
   get frog() { return this.items.find((i) => i.id === 'frog'); }
-  write() { this.p.write({ project: 'T', parts: [{ id: 'p', name: 'P', items: this.items }] }); }
+  write() { this.p.write({ project: 'T', parts: [{ id: 'p', name: 'P', items: this.items }, ...this.more] }); }
   async build() {
     this.write(); const { code, out } = await this.p.run('build.ts'); assert.equal(code, 0, out); this.out = out;
     this.data = JSON.parse(readFileSync(join(this.p.d, 'human-review.html'), 'utf8').match(/id="data">(.*?)<\/script>/s)![1]!);
@@ -62,6 +62,18 @@ describe('what was approved is protected', { concurrency: 4 }, () => {
     const box = (k: string, b: Buffer) => { const n = Buffer.alloc(4); n.writeUInt32BE(b.length + 8); return Buffer.concat([n, Buffer.from(k), b]); }, sound = (time: string, what: string) => Buffer.concat([box('ftyp', Buffer.from('M4A ')), box('moov', Buffer.from(time)), box('mdat', Buffer.from(what))]);
     r.frog.sounds = [{ label: 'Play', src: 's.m4a' }]; r.p.file('s.m4a', sound('monday', 'croak')); await r.approve();
     r.p.file('s.m4a', sound('friday', 'croak')); await r.build(); assert.deepEqual(r.first, []); r.p.file('s.m4a', sound('friday', 'moo')); await r.build(); assert.deepEqual(r.on.frog!.lost!.what, ['sound']);
+  }));
+  it('a new picture among several is not compared with an unrelated old one', review(async (r) => {
+    await r.approve(); r.p.file('c.png', png(GREEN)); r.frog.pics.push({ label: 'From behind', src: 'c.png' }); await r.build(); assert.deepEqual(r.first, ['frog']); assert.deepEqual(labels(r.on.frog!), ['From behind', 'Before', 'After']);
+  }));
+  it('a film that has changed stands beside the kept one', review(async (r) => {
+    r.p.file('hop.mp4', 'one'); r.frog.videos = [{ label: 'Hop', src: 'hop.mp4' }]; await r.approve(); r.p.file('hop.mp4', 'two'); await r.build(); assert.deepEqual(r.first, ['frog']); assert.deepEqual(r.on.frog!.lost!.what, ['film']); assert.deepEqual(r.on.frog!.videos!.map((v) => [v.label, v.pair, !!v.now]), [['You approved this', '', false], ['Now', '', true]]);
+  }));
+  it('another picture of the screen is no change of its texts', review(async (r) => {
+    const rows = [{ id: 'T1', cells: ['Hop now'], tick: true }], table = { id: 'w', name: 'W', cols: ['Text'], items: rows, seen: 'seen.json' }; r.p.file('seen.json', JSON.stringify([{ pic: 'c.png', name: 'Pond', words: ['Hop now'], at: [[5, 5, 20, 5]] }])); r.p.file('c.png', png(GREEN));
+    const hand = { id: 'h', name: 'H', cols: ['Text'], items: [{ id: 'H1', cells: ['Stay'], tick: true, pics: ['c.png'], at: [5, 5, 20, 5] }] }; r.more = [table, hand]; await r.build(); assert.deepEqual(r.on.T1!.at, [[5, 5, 20, 5]]);
+    await r.say('Looks good, W (1 of 1): T1\n\nLooks good, H (1 of 1): H1\n'); await r.build(); assert.deepEqual([r.on.T1!.yes, r.on.H1!.yes], [1, 1]); const was = [r.on.T1!.print, r.on.H1!.print]; r.p.file('c.png', png([1, 2, 200])); await r.build(); assert.deepEqual(r.first, []); assert.deepEqual([r.on.T1!.print, r.on.H1!.print], was);
+    rows[0]!.cells = ['Hop now!']; await r.build(); assert.deepEqual(r.first, ['T1']);
   }));
   it('the picture of now is marked', review(async (r) => {
     r.frog.pics = [{ label: 'Sketch', src: 's.svg' }, { label: 'After', src: 'f.svg' }]; r.p.file('s.svg', '<svg/>'); r.p.file('f.svg', '<svg>1</svg>'); await r.approve();

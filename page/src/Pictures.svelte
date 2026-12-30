@@ -2,9 +2,9 @@
   import { paired, shape, type Item, type Pic } from './model.ts';
   import Picture from './Picture.svelte';
   import { large, view } from './view.svelte.ts';
-  // first: where these pictures stand among all pictures of the thing
-  let { i, list, first = 0, named = true }: { i: Item; list: Pic[]; first?: number; named?: boolean } = $props();
-  const { pairs, rest } = $derived(paired(list)), real = $derived(rest.find(({ p }) => p.src)?.p), inTree = !!view.section?.trees;
+  // skip: the picture that stands there already. first: where these pictures stand among all pictures of the thing
+  let { i, list, first = 0, named = true, skip = -1 }: { i: Item; list: Pic[]; first?: number; named?: boolean; skip?: number } = $props();
+  const { pairs, rest } = $derived.by(() => { const { pairs, rest } = paired(list), on = ({ n }: { n: number }) => n !== skip; return { pairs: pairs.map((l) => l.filter(on)).filter((l) => l.length), rest: rest.filter(on) }; }), real = $derived(rest.find(({ p }) => p.src)?.p), inTree = !!view.section?.trees;
   const upright = $derived(!!real && shape(real) < .8 && !(inTree && rest.length === 2));
   const two = $derived(rest.length === 2 && !upright && (inTree || i.section.layout === 'grid' || (!!real && shape(real) < 1.25)));
   const caption = (p: Pic) => (named ? p.label || '' : '') + (p.src ? '' : (p.label ? ': ' : '') + 'no picture'), tall = (l: { p: Pic }[]) => l.every(({ p }) => !p.src || shape(p) < .8);
