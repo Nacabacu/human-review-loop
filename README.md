@@ -56,6 +56,10 @@ When a jump, a flip or a transition changes, the films of before and after play 
 
 ![The page with the Send button, and below it the same comments as your agent receives them.](docs/send.png)
 
+Your last comment comes back first: what you said, what was done, and the old picture beside the new one, with a ring where you pointed. Still not right? Tap the place, tap a reason, and send it back.
+
+![A level of a game before and now. A ring marks the crab that the comment was about. Below are the picture to tap, and buttons such as "Not fixed" and "Too small".](docs/again.png)
+
 Claude Code goes on as soon as you press Send. Some other agents have to be told "I sent it".
 
 **On another computer, or no server?** The page is also one file that works on its own. Open it anywhere, press **Copy all**, and paste the text into the chat.
@@ -125,9 +129,9 @@ Puffin Post has six levels. The jump felt "like the moon", so the agent made the
 
 ### A booking app: three rounds on one screen
 
-Pet owners book a visit at an animal clinic. The times were too small for a thumb. Then they were large, but only three were left. The third try got both right, and the whole conversation is still there. In the same review, a price that had changed from €48 to €45 by mistake was caught.
+Pet owners book a visit at an animal clinic. The times were too small for a thumb. Then they were large, but only three were left. The third try got both right, and the rounds before are still there, each with its picture. In the same review, a price that had changed from €48 to €45 by mistake was caught.
 
-![The screen for choosing a time, with what was said and done in rounds 1 and 2, and the pictures before and after.](docs/clinic.png)
+![The screen for choosing a time: the last comment and what was done, the pictures before and after, and below them the round before.](docs/clinic.png)
 
 The way to a visit is on the page too, with the emergencies and the ways back:
 

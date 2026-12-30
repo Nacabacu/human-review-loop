@@ -7,7 +7,7 @@ import { chapters, markdown } from './markdown.ts';
 import { Media } from './media.ts';
 import { charts } from './mermaid.ts';
 import { SUBJECTS } from './missing.ts';
-import type { Clip, Item, Option, Part, Pic, Section, Tree } from './types.ts';
+import type { Clip, Item, Option, Part, Past, Pic, Section, Tree } from './types.ts';
 
 const words = (t: string) => new Set(t.split(' '));
 /** Words of things that only a film can show. */
@@ -21,7 +21,7 @@ const isBox = (b: unknown) => Array.isArray(b) && b.length === 4 && b.every((x) 
 const ITEM_KEYS = words('id name name2 text text2 md html tag tags pics videos sounds facts colors links options advice why tick about cells head at kind next print auto from');
 const SECTION_KEYS = words('id name intro items cols colLangs layout flow file seen drawn maxSide gens trees');
 const PART_KEYS = words('id name group say sections items cols colLangs layout flow file seen intro maxSide gens trees holds');
-const TOP_KEYS = words('project id title intro lang lang2 theme parts maxSide quality leftOut');
+const TOP_KEYS = words('project id title intro lang lang2 theme parts maxSide quality leftOut past');
 export const ID = '[A-Za-z0-9][\\p{L}\\p{N}_.\\-+~]*';
 const isId = new RegExp(`^${ID}$`, 'u'), COLOR = /^#[0-9a-fA-F]{6}$/;
 const isFile = (f: string) => existsSync(f) && statSync(f).isFile();
@@ -37,6 +37,8 @@ export class Content {
   placed: [number, number] = [0, 0];
   /** Questions and changes that speak of motion, and have no film. */
   still: string[] = [];
+  /** What texts name by its code and is not on the page. */
+  past: (Past & { plain?: boolean })[] = [];
   raw: any; base: string;
 
   constructor(raw: any, base: string) {
@@ -119,6 +121,12 @@ export class Content {
         out.push(without(s, 'file', 'maxSide', 'seen') as Section);
       });
       if (out.length) this.parts.push({ id: p.id, name: p.name, say: p.say ?? '', group: p.group ?? 'The project', sections: out });
+    }
+    for (const p of raw.past || []) {
+      const where = `past ${p.id || p.name || '?'}`; this.#unknown(p, new Set(['id', 'name', 'answer', 'text', 'when', 'later', 'pic', 'plain']), where);
+      if (!isId.test(String(p.id ?? ''))) { errors.push(`${where}: "id" is the code that the texts use, such as D3`); continue; }
+      if (!p.plain && !p.name && !p.later) errors.push(`${where}: say in "name" what it was, or in "later" what changed it`);
+      const { pic, ...rest } = p, shot = pic ? this.#pic(pic, where) : null; this.past.push({ ...rest, name: p.name ?? '', ...(shot ? { pic: shot } : {}) });
     }
     this.#flows(); this.#trees();
   }

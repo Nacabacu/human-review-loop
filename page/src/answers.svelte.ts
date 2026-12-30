@@ -1,9 +1,12 @@
 // Everything the person touched, and the text that is made of it.
-//   "pick ID" = "A|print"   "ok ID" = print   "say ID" = comment   "about ID" = [topics]   "pins ID" = [{p: picture, x, y, t}]   "of ID" = print   "any" = text
+//   "pick ID" = "A|print"   "ok ID" = print   "say ID" = comment   "about ID" = [topics]   "pins ID" = [{p: picture, x, y, t}]   "why ID" = [reasons]   "spot ID" = {p, x, y}, both for "Still not right"   "of ID" = print   "any" = text
 // A print is a fingerprint of the item. When the item changes, its print changes: the old answer or tick no longer counts, and a comment ("of" is the print it was written for) is shown as old.
 import { allPics, asks, D, items, itemsOf, live, squeeze, type Item, type Part } from './model.ts';
 
 export type Pin = { p: string; x: number; y: number; t: string };
+/** One tap says it too, for whoever does not like to write. */
+export const REASONS = ['Not fixed', 'Worse than before', 'Go back to the old one', 'Too small', 'Hard to understand'];
+const KINDS = ['say ', 'about ', 'pins ', 'why ', 'spot '];
 type Values = Record<string, any>;
 type Saved = { v: Values; copied: string; past: Values[]; at: number; sent: { code: string; v: Values; heard: boolean } | null };
 
@@ -25,8 +28,8 @@ export function keep(): void {
 }
 export function set(key: string, value?: unknown): void {
   if (!value || (Array.isArray(value) && !value.length)) delete S.v[key]; else S.v[key] = value;
-  const [, kind, id] = key.match(/^(say|about|pins) (.*)/) || [];
-  if (kind) { if (S.v['say ' + id] || S.v['about ' + id] || S.v['pins ' + id]) S.v['of ' + id] = items.get(id!)?.print; else delete S.v['of ' + id]; }
+  const [, kind, id] = key.match(/^(say|about|pins|why|spot) (.*)/) || [];
+  if (kind) { if (KINDS.some((k) => S.v[k + id])) S.v['of ' + id] = items.get(id!)?.print; else delete S.v['of ' + id]; }
   keep();
 }
 export function dropOld(): void {
@@ -42,33 +45,36 @@ export const picked = (i: Item): string => (S.v['pick ' + i.id] || '').split('|'
 export const ticked = (i: Item): boolean => !!S.v['ok ' + i.id];
 export const said = (i: Item): string => (S.v['say ' + i.id] || '').trim();
 export const topics = (i: Item): string[] => S.v['about ' + i.id] || [];
+export const reasons = (i: Item): string[] => S.v['why ' + i.id] || [];
+export const spot = (i: Item): Omit<Pin, 't'> | undefined => S.v['spot ' + i.id];
 export const allPins = (i: Item): Pin[] => S.v['pins ' + i.id] || [];
 export const pins = (i: Item): Pin[] => allPins(i).filter((p) => p.t.trim());
-export const talked = (i: Item): boolean => !!(said(i) || topics(i).length || pins(i).length);
+export const talked = (i: Item): boolean => !!(said(i) || topics(i).length || pins(i).length || reasons(i).length || spot(i));
 export const fine = (i: Item): boolean => !!(picked(i) || ticked(i));
 export const isOld = (i: Item): boolean => talked(i) && !!S.v['of ' + i.id] && S.v['of ' + i.id] !== i.print;
 /** What was sent about a thing and is not on the page yet as "You said". */
 export function sent(i: Item): string {
   const v = S.sent?.code === D.code ? S.sent.v : null; if (!v) return ''; const pick = (v['pick ' + i.id] || '').split('|')[0];
-  return [pick && `${pick}. ${i.options?.[pick]?.text ?? ''}`, v['ok ' + i.id] && 'Looks good', v['say ' + i.id]?.trim(), (v['about ' + i.id] || []).join(', '), ...(v['pins ' + i.id] || []).map((p: Pin) => p.t)].filter(Boolean).join('\n');
+  return [pick && `${pick}. ${i.options?.[pick]?.text ?? ''}`, v['ok ' + i.id] && 'Looks good', v['say ' + i.id]?.trim(), (v['why ' + i.id] || []).join(', '), (v['about ' + i.id] || []).join(', '), ...(v['pins ' + i.id] || []).map((p: Pin) => p.t)].filter(Boolean).join('\n');
 }
 export const isOpen = (i: Item): boolean => asks(i) && !fine(i) && (!talked(i) || isOld(i)) && !sent(i);
 export const left = (p: Part): number => itemsOf(p).filter(isOpen).length;
-export function forget(i: Item): void { for (const k of ['say ', 'about ', 'pins ', 'of ']) delete S.v[k + i.id]; keep(); }
+export function forget(i: Item): void { for (const k of [...KINDS, 'of ']) delete S.v[k + i.id]; keep(); }
 
 // ---- the text for the chat
 const indent = (t: string) => t.trim().replace(/\n/g, '\n     ');
 const place = (i: Item) => i.part.name + (i.part.sections.length > 1 ? ', ' + i.section.name : '') + ': ' + (i.cells ? squeeze(i.cells.join(' / ')) : i.name + (i.name2 ? ' / ' + i.name2 : ''));
 export function answer(): { n: number; text: string } {
   const L: string[] = [], all = [...items.values()], picks = all.filter(picked), says = all.filter((i) => talked(i) && !picked(i) && !isOld(i)), late = all.filter((i) => isOld(i) && !picked(i)), good = all.filter((i) => ticked(i) && !says.includes(i));
-  const words = (i: Item, mark: string) => [topics(i).length && '   About: ' + topics(i).join(', '), said(i) && `   ${mark} ${indent(said(i))}`,
-    ...pins(i).map((p) => `   → At ${p.x}% from the left, ${p.y}% from the top${allPics(i).length > 1 ? ` of "${p.p}"` : ''}: ${indent(p.t)}`), !said(i) && !pins(i).length && topics(i).length && '   → (no words: look at it again)'].filter(Boolean) as string[];
+  const at = (i: Item, p: Omit<Pin, 't'>, t: string) => `   → At ${p.x}% from the left, ${p.y}% from the top${allPics(i).length > 1 ? ` of "${p.p}"` : ''}: ${indent(t)}`, own = (i: Item) => [reasons(i).length && reasons(i).join(', ') + '.', said(i)].filter(Boolean).join(' ');
+  const words = (i: Item, mark: string) => [topics(i).length && '   About: ' + topics(i).join(', '), spot(i) ? at(i, spot(i)!, own(i) || 'Look here') : own(i) && `   ${mark} ${indent(own(i))}`,
+    ...pins(i).map((p) => at(i, p, p.t)), !own(i) && !spot(i) && !pins(i).length && topics(i).length && '   → (no words: look at it again)'].filter(Boolean) as string[];
   if (picks.length) L.push('Decided:', ...picks.flatMap((i) => [`- ${i.id} → ${picked(i)}: ${squeeze(i.options![picked(i)]!.text)} (${i.name})`, ...words(i, 'My comment:')]), '');
   if (says.length) L.push('Please change:', ...says.flatMap((i, n) => [`${n + 1}. [${i.id}] ${place(i)}${i.said ? ` (still not right, asked in round ${i.said.at(-1)!.round})` : ''}${ticked(i) ? ' (good apart from this)' : ''}`, ...words(i, '→')]), '');
   if (late.length) L.push('Written before the last change, so maybe done already:', ...late.flatMap((i) => [`- [${i.id}] ${place(i)}`, ...words(i, '→')]), '');
   const any = (S.v.any || '').trim(); if (any) L.push('Anything else:', '   ' + any.replace(/\n/g, '\n   '), '');
   for (const p of D.parts) { const l = good.filter((i) => i.part === p); if (l.length) L.push(`Looks good, ${p.name} (${l.length} of ${itemsOf(p).filter((i) => i.tick).length}): ${l.map((i) => i.id).join(' ')}`, ''); }
-  const gone = Object.keys(S.v).filter((k) => /^(say|pins) /.test(k) && !items.has(k.slice(k.indexOf(' ') + 1))).flatMap((k) => [S.v[k]].flat().map((x) => [k.slice(k.indexOf(' ') + 1), x.t ?? x] as [string, string])).filter(([, t]) => t.trim());
+  const gone = Object.keys(S.v).filter((k) => /^(say|pins|why) /.test(k) && !items.has(k.slice(k.indexOf(' ') + 1))).flatMap((k) => [S.v[k]].flat().map((x) => [k.slice(k.indexOf(' ') + 1), x.t ?? x] as [string, string])).filter(([, t]) => t.trim());
   if (gone.length) L.push('About things that are no longer on the page:', ...gone.map(([id, t]) => `- [${id}] → ${indent(t)}`), '');
   const n = new Set([...picks, ...says, ...late, ...good]).size + (any ? 1 : 0) + gone.length;
   if (n) { const wait = all.filter(isOpen); if (wait.length) L.push('Not answered yet, so not a yes: ' + (wait.length > 30 ? wait.length + ' things' : wait.map((i) => i.id).join(' ')), ''); }

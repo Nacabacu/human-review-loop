@@ -26,7 +26,8 @@ try {
   if (process.env.ONLY !== 'loop') {
   // one picture for each case, and what is behind it
   await go('platformer/review/human-review', 1180, 760); await show('this-round'); await top('L4'); await save('game');
-  await go('clinic/review/human-review', 1180, 1010); await show('this-round'); await top('P-when'); await save('clinic');
+  await go('clinic/review/human-review', 1180, 1150); await show('this-round'); await b.js(`document.querySelector('#i-P-when .earlier').open = true`); await top('P-when'); await save('clinic');
+  await go('platformer/review/human-review', 1180, 800); await press('L2', '.talk'); await press('L2', '.again .chips button:nth-child(1)'); { const r = await b.js<{ x: number; y: number }>(`(() => { const r = document.querySelector('#i-L2 .tap').getBoundingClientRect(); return { x: r.left + r.width * .61, y: r.top + r.height * .63 }; })()`); for (const type of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', { type, ...r, button: 'left', clickCount: 1 }); } await top('L2'); await save('again');
   await go('platformer/review/human-review', 1180, 1130); await save('start');
   await show('look'); await b.js('scrollTo(0, 0)'); await b.size(1180, 720, { scale: 2 }); await save('look');
   await go('noodles/review/human-review', 1180, 660); await show('decide'); await save('choose');

@@ -10,7 +10,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { escape, moment, readContent, sha, start, Stop, writeSafely } from './common.ts';
 import { Content } from './content.ts';
-import { itemsOf, putOnPage, remember, strangers, type Answered } from './rounds.ts';
+import { itemsOf, putOnPage, remember, explain, type Answered } from './rounds.ts';
 import { inShort } from './missing.ts';
 import type { PageData } from './types.ts';
 
@@ -30,7 +30,8 @@ export async function build(file: string, { out, check = false }: { out?: string
   c.ledger(!errors.length && !check);
   try {
     const now: Answered = errors.length ? { round: 1, news: '', marks: {} } : await putOnPage(parts, media, base, warnings);
-    const odd = errors.length ? [] : strangers(parts), gaps = errors.length ? '' : inShort(content, base); if (gaps) warnings.push(gaps); if (c.still.length) warnings.push(`about something that moves, and without a film: ${c.still.slice(0, 12).join(', ')}${c.still.length > 12 ? ` and ${c.still.length - 12} more` : ''}. A person can't judge that from a picture. Film it before and after ("videos"), or say why not: {"label": "Before", "src": null, "why": "…"}`); if (odd.length) warnings.push(`codes in texts that are not on this page: ${odd.slice(0, 8).join('; ')}${odd.length > 8 ? ` and ${odd.length - 8} more` : ''}. If one means a question or a thing from somewhere else, say in words what it was`);
+    const codes = errors.length ? { past: [], lost: [], other: [] } : explain(parts, c.past, media, base), odd = codes.other, few = (l: string[]) => l.slice(0, 8).join('; ') + (l.length > 8 ? ` and ${l.length - 8} more` : ''), gaps = errors.length ? '' : inShort(content, base); if (gaps) warnings.push(gaps); if (c.still.length) warnings.push(`about something that moves, and without a film: ${c.still.slice(0, 12).join(', ')}${c.still.length > 12 ? ` and ${c.still.length - 12} more` : ''}. A person can't judge that from a picture. Film it before and after ("videos"), or say why not: {"label": "Before", "src": null, "why": "…"}`); if (odd.length) warnings.push(`codes in texts that are not on this page: ${few(odd)}. If one means a question or a thing from somewhere else, say in "past" what it was`);
+    if (codes.lost.length) errors.push(`nobody can know what these codes are, and the page has no such thing: ${few(codes.lost)}. Say it in words, or say in "past" what each was: {"id": "…", "name": "the question", "answer": "what was chosen", "later": "what changed it"}. Is it no code at all, such as a paper size: {"id": "…", "plain": true}`);
     for (const w of warnings) console.log('look at:', w);
     if (errors.length) { console.log(errors.map((e) => 'WRONG: ' + e).join('\n')); throw new Stop('The page was not built'); }
     const n = itemsOf(parts).length;
@@ -39,13 +40,13 @@ export async function build(file: string, { out, check = false }: { out?: string
       console.log(!late ? 'no page yet' : !late.length ? 'the page is as new as its content' : `the page is out of date. Newer than it: ${late.slice(0, 5).join(', ')}${late.length > 5 ? ` and ${late.length - 5} more` : ''}`); return page;
     }
     await media.run();
-    for (const i of itemsOf(parts)) for (const p of [...(i.pics || []), ...Object.values(i.options || {}).flatMap((o) => o.pic || [])]) if (p.src) Object.assign(p, media.info.get(p.src));
+    for (const p of [...codes.past.flatMap((x) => x.pic || []), ...itemsOf(parts).flatMap((i) => [...(i.pics || []), ...Object.values(i.options || {}).flatMap((o) => o.pic || []), ...(i.said || []).flatMap((s) => s.pic || []), ...(i.chosen ? [i.chosen] : [])])]) if (p.src) Object.assign(p, media.info.get(p.src));
     const order = [...new Set(parts.map((p) => p.group))]; parts.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
-    let code = sha(JSON.stringify([now.round, now.marks, parts]), 6); if (/^\d+$/.test(code)) code = 'f' + code.slice(1); // a name of digits only would lose its place in shown.json
+    let code = sha(JSON.stringify([now.round, now.marks, parts, ...(codes.past.length ? [codes.past] : [])]), 6); if (/^\d+$/.test(code)) code = 'f' + code.slice(1); // a name of digits only would lose its place in shown.json
     const title = content.title || content.project + ': review', data: PageData = {
       project: content.project, id: content.id || content.project.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '-').replace(/^-+|-+$/g, ''), title, lang2: content.lang2 || '',
       intro: content.intro || '',
-      made: moment(), parts, round: now.round, news: now.news, code, ...(content.leftOut?.length ? { leftOut: content.leftOut.map((l: { what: string; why: string }) => [l.what, l.why]) } : {}) };
+      made: moment(), parts, round: now.round, news: now.news, code, ...(content.leftOut?.length ? { leftOut: content.leftOut.map((l: { what: string; why: string }) => [l.what, l.why]) } : {}), ...(codes.past.length ? { past: codes.past } : {}) };
     const safe = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c'), asset = (f: string) => readFileSync(join(ASSETS, f), 'utf8');
     const fill: Record<string, string> = { LANG: escape(content.lang || 'en'), TITLE: escape(title), CSS: asset('page.css').replace(/%%(\w+)%%/g, (_, k) => theme[k]!), DATA: safe(data), MEDIA: safe(media.out), JS: asset('page.js') };
     writeSafely(page, asset('page.html').replace(/%%(LANG|TITLE|CSS|DATA|MEDIA|JS)%%/g, (_, k) => fill[k]!)); remember(base, code, now.marks);

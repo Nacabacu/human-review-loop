@@ -3,7 +3,9 @@ export type Pic = { label: string; src: string | null; pixel?: number; back?: st
   /** The old and the new state of one picture: what both show ('' when there is only one), and which of the two this is. */
   pair?: string; tag?: string;
   /** The screen where the texts of a table stand. The texts are what is judged, so another picture of it is no change. */
-  screen?: number };
+  screen?: number;
+  /** Where the person pointed on it when they wrote their comment: left and top in percent, and the number of the spot. */
+  pins?: [number, number, number][] };
 export type Clip = { label?: string; src: string | null; loop?: boolean;
   /** Why there is no film: the old version can't be run any more, for example. */
   why?: string;
@@ -11,7 +13,15 @@ export type Clip = { label?: string; src: string | null; loop?: boolean;
   pair?: string; tag?: string; now?: number };
 export type Option = { text: string; pic?: Pic; video?: Clip };
 export type Way = { to: string; label?: string };
-export type Said = { round: number; words: string[]; did: string; no?: number };
+export type Said = { round: number; words: string[]; did: string; no?: number;
+  /** Comments on a spot of a picture that is still here. The ring with the same number is on that picture. */
+  spots?: { n: number; t: string }[];
+  /** An earlier round: what the thing looked like then. The newest round has its picture beside the one of now. */
+  pic?: Pic;
+  /** The old words, when no picture shows the difference. */
+  was?: string[] };
+/** Something that texts name by its code and that is not on the page: what it was. For a thing on the page only "later" counts. */
+export type Past = { id: string; name: string; answer?: string; text?: string; when?: string; later?: string; pic?: Pic };
 export type Lost = { round: number; gone?: number; what?: string[]; was?: string[]; why: string };
 
 export type Item = {
@@ -21,6 +31,8 @@ export type Item = {
   kind?: 'start' | 'step' | 'choice' | 'end'; next?: Way[]; from?: string[]; auto?: number; print: string; own?: number;
   // added by the rounds: what the person approved, what has changed since, what they asked for
   yes?: number; lost?: Lost; said?: Said[]; see?: string[];
+  /** What changed this decision later, and the picture of the option that was chosen. */
+  later?: string; chosen?: Pic;
 };
 export type Tree = { of: string; note?: string; tags?: string[] };
 export type Section = {
@@ -29,7 +41,7 @@ export type Section = {
 };
 export type Part = { id: string; name: string; group: string; say: string; sections: Section[] };
 export type PageData = {
-  project: string; id: string; title: string; lang2: string; intro: string; made: string; parts: Part[]; round: number; news: string; code: string; leftOut?: [string, string][];
+  project: string; id: string; title: string; lang2: string; intro: string; made: string; parts: Part[]; round: number; news: string; code: string; leftOut?: [string, string][]; past?: Past[];
 };
 
 // What is kept in the project between two builds
