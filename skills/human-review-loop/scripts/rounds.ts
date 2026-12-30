@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { day, load, save, sha, sorted } from './common.ts';
 import type { Media } from './media.ts';
-import type { Approved, Ask, Clip, Item, Kept, Part, Past, Pic, Round, Said, Section, Snapshot } from './types.ts';
+import type { Approved, Ask, Clip, Item, Kept, Part, Past, Pic, Round, Said, Section, Settled, Snapshot } from './types.ts';
 
 const WORDS: Record<string, string> = { name: 'name', name2: 'second name', text: 'text', text2: 'second text', html: 'text', facts: 'numbers', colors: 'colors', cells: 'row', options: 'options' };
 const CLIPS = { sounds: 'sound', videos: 'film' } as const;
@@ -158,8 +158,19 @@ function listDecisions(parts: Part[], done: Round[], media: Media, base: string)
   parts.push({ id: 'decisions', name: 'Decisions', group: parts.filter((p) => !waits(p)).at(-1)?.group || 'Behind it', say: 'What you have decided so far.', sections: [mine] });
 }
 
-export type Answered = { round: number; news: string; unchecked: string; marks: Record<string, string> };
+/** Whoever chose or asked has said what they want, so a thing that was done needs no second yes. It only comes back when there is something new to judge:
+ *  it was not done, it was asked for before and was wrong, nobody has seen its new picture, sound or film, nothing shows that it was done, or the agent wants a look. */
+function needsNoYes(a: Ask, i: Item | undefined, times: number, now: string | undefined, media: Media): boolean {
+  if (!a.did || a.done === false || a.look || (i?.options && (!a.decided || a.mark !== now))) return false; // new options are a new question
+  if (a.decided && a.said.length < 2) return true; if (times > 1) return false; if (!i || !a.was) return true;
+  const [what] = differences(a.was, i, media); if (what.some((w) => /^(pictures?|sound|film)$/.test(w))) return false;
+  return !!(what.length || a.see?.length || a.decided);
+}
 
+export type Answered = { round: number; news: string; unchecked: string; marks: Record<string, string>; settled: Settled[] };
+
+/** In shown.json: what the page listed as done. The next answer closes it, unless it says something else about it. */
+export const DONE = 'done ';
 /** Marks what was approved, reopens what has changed since, and puts everything that waits for the person in front. */
 export async function putOnPage(parts: Part[], media: Media, base: string, warnings: string[]): Promise<Answered> {
   const done = readRounds(base); listDecisions(parts, done, media, base);
@@ -167,30 +178,37 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
   const now = new Map([...here].map(([k, i]) => [k, mark(i, media)]));
   await media.compareFirst([...Object.entries(yes), ...[...asks].filter(([, [, a]]) => a.was).map(([k, [, a]]): [string, Snapshot] => [k, a.was!])]
     .flatMap(([k, s]) => (here.has(k) ? (s.pics || []).flatMap((o) => pictures(here.get(k)!, media).map((n): [Kept, string] => [o, n.key])) : [])));
-  const first: string[] = [], asked: string[] = [], extra: Item[] = []; let quiet = 0;
+  const first: string[] = [], asked: string[] = [], extra: Item[] = [], settled: Settled[] = []; let quiet = 0;
 
   for (const [k, a] of Object.entries(yes)) {
     if (asks.has(k)) continue;
     // a reason counts for changes after the last yes, not for ever
     const why = [...done].reverse().find((r) => r.round >= a.round && k in (r.also || {}))?.also[k] || ''; const i = here.get(k);
     if (!i) {
-      const pics = (a.pics || []).slice(-1).filter((p) => existsSync(join(base, p.file))).map((p): Pic => ({ label: p.label || 'You approved this', src: media.add(p.file, k), ...(p.pixel ? { pixel: 1 } : {}) }));
-      const gone: Item = { id: k, name: a.words.name || k, tick: true, lost: { round: a.round, gone: 1, why }, ...(pics.length ? { pics } : {}), print: '' }; extra.push(gone); first.push(k);
-      if (!why) warnings.push(`${k}: the person approved "${gone.name}" in round ${a.round}, and it is not on the page any more. Bring it back, or say why with: answer.ts ... --also ${k} "why"`);
+      const pics = (a.pics || []).slice(-1).filter((p) => existsSync(join(base, p.file))).map((p): Pic => ({ label: p.label || (a.asked ? 'As you asked' : 'You approved this'), src: media.add(p.file, k), ...(p.pixel ? { pixel: 1 } : {}) }));
+      const gone: Item = { id: k, name: a.words.name || k, tick: true, lost: { round: a.asked ?? a.round, ...(a.asked ? { asked: 1 } : {}), gone: 1, why }, ...(pics.length ? { pics } : {}), print: '' }; extra.push(gone); first.push(k);
+      if (!why) warnings.push(`${k}: ${a.asked ? `"${gone.name}" was done as the person asked in round ${a.asked}` : `the person approved "${gone.name}" in round ${a.round}`}, and it is not on the page any more. Bring it back, or say why with: answer.ts ... --also ${k} "why"`);
       const { print: _, ...rest } = gone; gone.print = sha(sorted(rest), 8); continue;
     }
     const [what, was] = differences(a, i, media);
-    if (!what.length) { quiet++; delete i.tick; i.yes = a.round; i.tag ||= `Your yes, ${day(a.date)}`; continue; }
-    i.tick = true; i.lost = { round: a.round, what, was, why }; first.push(k);
-    sideBySide(i, a, 'You approved this', media, base); filmsBeside(i, a, 'You approved this', media, base); i.print = sha(i.print + sorted(i.lost), 8);
+    if (!what.length) { quiet++; delete i.tick; i.yes = a.round; i.tag ||= `${a.asked ? 'As you asked' : 'Your yes'}, ${day(a.date)}`; if (a.asked) i.settled = 1; continue; }
+    i.tick = true; i.lost = { round: a.asked ?? a.round, ...(a.asked ? { asked: 1 } : {}), what, was, why }; const label = a.asked ? 'As you asked' : 'You approved this'; first.push(k);
+    sideBySide(i, a, label, media, base); filmsBeside(i, a, label, media, base); i.print = sha(i.print + sorted(i.lost), 8);
     const kept = a.pics?.at(-1)?.file;
-    if (!why) warnings.push(`${k}: the person approved this in round ${a.round}, and it has changed since (${what.join(', ')}). Not on purpose? Put it back${kept ? ` (review/${kept})` : ''}. On purpose? Say why with: answer.ts ... --also ${k} "why"`);
+    if (!why) warnings.push(`${k}: ${a.asked ? `this was done as the person asked in round ${a.asked}` : `the person approved this in round ${a.round}`}, and it has changed since (${what.join(', ')}). Not on purpose? Put it back${kept ? ` (review/${kept})` : ''}. On purpose? Say why with: answer.ts ... --also ${k} "why"`);
   }
 
   for (const [k, [r, a]] of asks) {
     const all = done.flatMap((x) => (x.round >= (a.since ?? r.round) ? x.asks.filter((b) => b.id === k).map((b): [Round, Ask] => [x, b]) : [])), line = all.map(([x, b]) => wordsOf(x, b)), print = sorted(line), spots = line.map((s, n) => spotsOf(s, all[n]![1], all[n - 1]?.[1].was || all[n]![1].approved)); let i = here.get(k);
+    if (needsNoYes(a, i, all.length, now.get(k), media)) {
+      const home = i ? k : here.has('decided-' + k) ? 'decided-' + k : '', see = (a.see || []).filter((x) => here.has(x) && x !== home), words = a.said.map((w) => w.replace(SPOT, '$4').replace(/^About: .*$/, '').replace(a.decided ? /^[A-Z]: / : /(?!)/, '')).filter(Boolean).join('\n');
+      settled.push({ of: k, name: a.name || k, said: words, did: a.did!, ...(home ? { id: home } : {}), ...(see.length ? { see } : {}) }); if (!i) continue;
+      if (i.options) { warnings.push(`${k}: answered in round ${r.round}, and still a question on the page. Take it out of the content`); delete i.options; delete i.advice; }
+      const [, was] = a.was ? differences(a.was, i, media) : [[], []]; if (was.length) line.at(-1)!.was = was;
+      ring(i, a, spots.at(-1)!, media, base); if (see.length) i.see = see; delete i.tick; Object.assign(i, { said: line, settled: 1, yes: r.round }); i.tag ||= `As you asked, ${day(a.date || r.date)}`; i.print = sha(i.print + print, 8); continue;
+    }
     if (!a.did) warnings.push(`${k}: asked in round ${r.round}, and nothing says what was done. answer.ts ... --did ${k} "what"`);
-    else if (line.length > 1) warnings.push(`${k}: asked for ${line.length} times now. Before the next try, go back to the last good state and write down how you understand it`);
+    else if (line.length > 1) warnings.push(`${k}: asked for ${line.length} times now. Before the next try, go back to the last good state and write down how you understand it. Can it be meant in more than one way? Then make two or three versions, and give the thing "options"`);
     if (!i) {
       i = { id: k, name: a.name || k, print: '' }; extra.push(i);
       // all of the result, not one picture of it: whoever asked for eight rooms wants to see eight
@@ -203,7 +221,7 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
       if (a.was) {
         const seen = [sideBySide, filmsBeside].map((f) => f(i!, a.was!, 'When you wrote this', media, base)).some(Boolean), [what, was] = seen ? [[], []] : differences(a.was, i, media);
         if (a.did && was.length) line.at(-1)!.was = was;
-        if (a.did && a.done !== false && !seen && !what.length) warnings.push(`${k}: you say it is done, and it still looks exactly as it did when the comment was written`);
+        if (a.did && a.done !== false && !seen && !what.length) warnings.push(`${k}: you say it is done, and it still looks exactly as it did when the comment was written. Can it be seen somewhere else? Say where: answer.ts ... --see ${k} <id>`);
       }
     }
     if (a.see) i.see = a.see.filter((x) => here.has(x));
@@ -215,9 +233,10 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
   const rank = (k: string) => { const a = asks.get(k)![1]; return (a.done !== false ? 2 : 0) + (a.did ? 1 : 0); }; asked.sort((a, b) => rank(a) - rank(b));
 
   const things = (n: number) => `${n} thing${n === 1 ? '' : 's'}`, said: string[] = [];
-  if (asked.length) {
+  const total = asked.length + settled.length;
+  if (total) {
     const no = asked.filter((k) => asks.get(k)![1].done === false).length, wait = asked.filter((k) => !asks.get(k)![1].did).length;
-    said.push(`You asked for ${things(asked.length)}: ` + [`${asked.length - no - wait} done`, no && `${no} not done`, wait && `${wait} still to do`].filter(Boolean).join(', ') + '.');
+    said.push(`You asked for ${things(total)}: ` + [`${total - no - wait} done`, no && `${no} not done`, wait && `${wait} still to do`].filter(Boolean).join(', ') + '.');
   }
   if (first.length) said.push(`${things(first.length)} you approved ${first.length === 1 ? 'has' : 'have'} changed since.`);
   if (quiet) said.push(`${things(quiet)} you approved ${quiet === 1 ? 'is' : 'are'} unchanged and folded away.`);
@@ -226,7 +245,7 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
     id: 'this-round', name: 'Look here first', group: parts.find(waits)?.group || 'Your turn', say: 'What you approved and has changed, and what you asked for.',
     sections: [{ id: 'all', name: 'Look here first', items: extra, refs: [...first, ...asked], lost: first.length }],
   });
-  return { round: (done.at(-1)?.round || 0) + 1, news: said.join(' '), unchecked: skipped || '', marks: Object.fromEntries([...now].filter(([k]) => here.get(k)!.tick)) };
+  return { round: (done.at(-1)?.round || 0) + 1, news: said.join(' '), unchecked: skipped || '', settled, marks: { ...Object.fromEntries([...now].filter(([k]) => here.get(k)!.tick)), ...Object.fromEntries(settled.map((s) => [DONE + s.of, now.get(s.of) || 'gone'])) } };
 }
 
 const CODE = /(?<![\p{L}\p{N}_/#.@-])[A-Z]{1,2}\d+(?![\p{L}\p{N}_]|[-.]\p{N})/gu;
@@ -234,7 +253,7 @@ const codesIn = (t: string) => [...new Set([...t.matchAll(CODE)].map((m) => m[0]
 
 /** A code such as I1 means nothing to a person when the page has no such thing. What is known about it from "past", from the rounds and from the numbers that were used goes on the page, behind its name.
  *  lost: codes that nothing explains, although the page or its rounds count in the same way. other: they may be a paper size or a key on the keyboard. */
-export function explain(parts: Part[], given: (Past & { plain?: boolean })[], media: Media, base: string): { past: Past[]; lost: string[]; other: string[] } {
+export function explain(parts: Part[], given: (Past & { plain?: boolean })[], media: Media, base: string, settled: Settled[] = []): { past: Past[]; lost: string[]; other: string[] } {
   const all = itemsOf(parts), known = new Map(all.flatMap((i): [string, Item][] => [[i.id.replace(/^decided-/, ''), i], [i.id, i]])), own = new Map(given.map((p) => [p.id, p])), used = load<Record<string, string>>(join(base, 'used-numbers.json'), {});
   const asks = new Map(readRounds(base).flatMap((r) => r.asks.map((a): [string, [Round, Ask]] => [a.id, [r, a]]))), past = new Map<string, Past>(), lost: string[] = [], other: string[] = [];
   const series = new Set([...known.keys(), ...own.keys(), ...asks.keys(), ...Object.keys(used)].flatMap((k) => k.match(/^([A-Z]{1,2})\d+$/)?.[1] ?? []));
@@ -246,7 +265,8 @@ export function explain(parts: Part[], given: (Past & { plain?: boolean })[], me
     const l = a.was?.pics || [], o = l.find((x) => x.label === a.decided) || l.at(-1), pic = o && keptPic(o, '', media, base, code), said = a.said.map((w) => w.replace(SPOT, '$4').replace(/^[A-Z]: /, '')).join('\n');
     past.set(code, { id: code, name: a.was?.words.name || a.name || code, answer: said, when: `Round ${r.round}, ${day(a.date || r.date)}`, ...(a.did ? { text: a.did } : {}), ...(pic ? { pic } : {}), ...more }); return true;
   };
-  for (const i of all) {
+  const rows = settled.filter((s) => !known.get(s.of)?.said).map((s) => ({ id: s.of, name: s.name, print: '', said: [{ round: 0, words: [s.said], did: s.did }] }) as Item);
+  for (const i of [...all, ...rows]) {
     const mine = [i.text, i.text2, i.why, asksFor(i) && !i.auto && i.html?.replace(/<(pre|code)>.*?<\/\1>|<[^>]+>/gs, ' '), i.lost?.why, i.later, ...(i.said || []).map((s) => s.did), ...Object.values(i.options || {}).map((o) => o.text)].filter(Boolean).join(' ');
     codesIn((i.said || []).flatMap((s) => [...s.words, ...(s.spots || []).map((x) => x.t)]).join(' ')).forEach(find); // the person's own words: named if anything is known, and never a mistake
     const not = codesIn(mine).filter((c) => !find(c)), sure = not.filter((c) => series.has(c.replace(/\d+/, ''))), rest = not.filter((c) => !sure.includes(c));

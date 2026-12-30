@@ -1,7 +1,7 @@
 {
   "name": "human-review-loop",
   "displayName": "Human review loop",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "description": "One page to look at everything your AI agent built, say what you think, press Send, and see that it listened. For games, apps and websites.",
   "author": { "name": "Nacabacu", "url": "https://github.com/Nacabacu" },
   "homepage": "https://github.com/Nacabacu/human-review-loop",

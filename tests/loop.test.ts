@@ -94,14 +94,14 @@ describe('what was approved is protected', { concurrency: 4 }, () => {
   it('a comment ends an approval', review(async (r) => { await r.approve(); await r.say('Please change:\n1. [frog] P: Frog\n   → bigger\n'); assert.deepEqual(r.file('approved.json'), {}); assert.ok(r.has(r.file('rounds/2.json').asks[0].approved.pics[1].file)); }));
 });
 
-describe('what was asked for stays open until the person closes it', { concurrency: 4 }, () => {
+describe('what was asked for comes back only when there is something to judge', { concurrency: 4 }, () => {
   it('the whole loop', review(async (r) => {
     await r.build(); await r.say(`Decided:\n- D1 → B: That (Which (one)?)\n   My comment: only at night\n\n${ASK}\nAnything else:\n   More music\n   Please change:\n\nNot answered yet, so not a yes: frog\n`);
     const asks = Object.fromEntries(r.file('rounds/1.json').asks.map((a: any) => [a.id, a])); assert.deepEqual(asks.D1.said, ['B: That', 'only at night']); assert.equal(asks.D1.name, 'Which (one)?');
     assert.deepEqual(asks.newt.said, ['About: Picture', 'too sad\n\nand too small', 'At 25% from the left, 40% from the top: eyes']); assert.deepEqual(asks['any-1'].said, ['More music\nPlease change:']);
     await r.build(); assert.match(r.out, /newt: asked in round 1, and nothing says what was done/); assert.match(r.out, /D1: answered in round 1, and still a question/);
     r.items.shift(); r.p.file('b.png', png(GREEN)); await r.do('--did', 'newt', 'Happier', '--did', 'D1', 'Only at night', '--see', 'D1', 'frog', '--not-done', 'any-1', 'No money', '--unchecked', 'sound'); await r.build();
-    assert.deepEqual(r.first, ['any-1', 'D1', 'newt']); assert.equal(r.data.news, 'You asked for 3 things: 2 done, 1 not done. Not checked: sound.'); assert.deepEqual(labels(r.on.newt!), ['When you wrote this', 'Now']); assert.deepEqual(r.on.newt!.pics!.map((p) => p.pins), [[[25, 40, 1]], undefined]); assert.deepEqual(labels(r.on.D1!), ['Before', 'After']); assert.ok(!r.out.includes('nothing says'));
+    assert.deepEqual(r.first, ['any-1', 'newt']); assert.deepEqual(r.data.settled!.map((s) => [s.of, s.said]), [['D1', 'That\nonly at night']]); assert.equal(r.data.news, 'You asked for 3 things: 2 done, 1 not done. Not checked: sound.'); assert.deepEqual(labels(r.on.newt!), ['When you wrote this', 'Now']); assert.deepEqual(r.on.newt!.pics!.map((p) => p.pins), [[[25, 40, 1]], undefined]); assert.ok(!r.out.includes('nothing says'));
     // the person closes two and sends one back
     await r.say('Please change:\n1. [newt] P: Newt (still not right, asked in round 1)\n   → still sad\n\nLooks good, Look here first (2 of 2): any-1 D1\n'); await r.do('--did', 'newt', 'Smiles'); await r.build();
     assert.deepEqual(r.first, ['newt']); assert.deepEqual(r.on.newt!.said!.map((x) => [x.words.at(-1), x.spots]), [['too sad\n\nand too small', [{ n: 1, t: 'eyes' }]], ['still sad', undefined]]); assert.deepEqual(r.on.newt!.said!.map((x) => x.pic?.pins), [[[25, 40, 1]], undefined]); assert.match(r.out, /asked for 2 times/); assert.equal(r.file('rounds/1.json').asks[0].closed.how, 'accepted');
@@ -110,7 +110,38 @@ describe('what was asked for stays open until the person closes it', { concurren
   it('a decision shows all of its result', review(async (r) => {
     await r.build(); await r.say('Decided:\n- D1 → B: That (Which (one)?)\n'); r.items.shift(); r.p.file('b.png', png(GREEN)); r.p.file('hop.mp4', 'one'); r.p.file('s.m4a', 'croak');
     r.frog.pics = [{ label: 'Pond: Before', src: 'a.png' }, { label: 'Pond: After', src: 'b.png' }, { label: 'Sea: After', src: 'b.png' }]; r.frog.videos = [{ label: 'Hop', src: 'hop.mp4' }]; r.frog.sounds = [{ label: 'Play', src: 's.m4a' }];
-    await r.do('--did', 'D1', 'Two places', '--see', 'D1', 'frog'); await r.build(); assert.deepEqual(labels(r.on.D1!), ['Pond: Before', 'Pond: After', 'Sea: After']); assert.equal(r.on.D1!.videos!.length, 1); assert.equal(r.on.D1!.sounds![0]!.label, 'Frog');
+    await r.do('--did', 'D1', 'Two places', '--see', 'D1', 'frog', '--look', 'D1'); await r.build(); assert.deepEqual(labels(r.on.D1!), ['Pond: Before', 'Pond: After', 'Sea: After']); assert.equal(r.on.D1!.videos!.length, 1); assert.equal(r.on.D1!.sounds![0]!.label, 'Frog');
+  }));
+  it('a choice that was carried out needs no second yes', review(async (r) => {
+    await r.build(); await r.say('Decided:\n- D1 → B: That (Which (one)?)\n'); r.items.shift(); await r.do('--did', 'D1', 'It is that now', '--see', 'D1', 'frog'); await r.build();
+    assert.deepEqual(r.first, []); assert.deepEqual(r.data.settled, [{ of: 'D1', name: 'Which (one)?', said: 'That', did: 'It is that now', id: 'decided-D1', see: ['frog'] }]); assert.equal(r.data.news, 'You asked for 1 thing: 1 done.'); assert.match(r.out, /only lists it: D1/);
+    await r.say('Looks good, P (1 of 2): newt\n'); assert.equal(r.file('rounds/1.json').asks[0].closed.how, 'done as asked'); await r.build(); assert.equal(r.data.settled, undefined); assert.equal(r.on['decided-D1']!.cells![2], 'It is that now');
+  }));
+  it('nor does a comment on words or numbers', review(async (r) => {
+    await r.build(); await r.say('Please change:\n1. [frog] P: Frog\n   → say more\n'); r.frog.text = 'Hops far.'; await r.do('--did', 'frog', 'Said'); await r.build();
+    assert.deepEqual(r.first, []); assert.deepEqual([r.on.frog!.tick, r.on.frog!.settled, r.on.frog!.said![0]!.did], [undefined, 1, 'Said']); assert.deepEqual(r.data.settled!.map((s) => s.id), ['frog']);
+    // the next answer closes it, and from then on nobody can change it unseen. The words don't claim a yes that was never given
+    await r.say('Looks good, P (1 of 1): newt\n'); assert.equal(r.file('approved.json').frog.asked, 1); await r.build(); assert.deepEqual(r.first, []); assert.match(r.on.frog!.tag!, /^As you asked, /);
+    r.frog.text = 'Swims.'; await r.build(); assert.deepEqual(r.first, ['frog']); assert.deepEqual([r.on.frog!.lost!.asked, r.on.frog!.lost!.was], [1, ['Hops far.']]); assert.match(r.out, /frog: this was done as the person asked in round 1, and it has changed since \(text\)/);
+  }));
+  it('something against it opens it again', review(async (r) => {
+    await r.build(); await r.say('Decided:\n- D1 → B: That (Which (one)?)\n\nPlease change:\n1. [frog] P: Frog\n   → say more\n'); r.items.shift(); r.frog.text = 'Hops far.'; await r.do('--did', 'frog', 'Said', '--did', 'D1', 'That'); await r.build(); assert.equal(r.first.length, 0);
+    await r.say('Please change:\n1. [frog] P: Frog (still not right, asked in round 1)\n   → too long now\n2. [decided-D1] Decisions: Which (one)?\n   → not like this\n'); assert.deepEqual(r.file('rounds/1.json').asks.map((a: any) => a.closed.how), ['asked again', 'asked again']); assert.deepEqual(r.file('approved.json'), {});
+    r.frog.text = 'Hops.'; await r.do('--did', 'frog', 'Short'); await r.build(); assert.ok(r.first.includes('frog'), 'the second try is looked at');
+  }));
+  it('what only a person can judge still comes back', review(async (r) => {
+    await r.build(); await r.say('Please change:\n1. [newt] P: Newt\n   → sadder\n2. [frog] P: Frog\n   → say more\n'); r.p.file('b.png', png(GREEN)); r.frog.text = 'Hops far.'; await r.do('--did', 'newt', 'Sad', '--did', 'frog', 'Said'); await r.build(); assert.deepEqual(r.first, ['newt']);
+    await r.do('--look', 'frog'); await r.build(); assert.deepEqual(r.first.toSorted(), ['frog', 'newt']); await r.do('--not-done', 'frog', 'No room'); await r.build(); assert.match(r.first.join(), /^frog,/);
+    assert.equal((await r.p.run('answer.ts', '--look')).code, 1);
+  }));
+  it('done, and changed again before the next answer', review(async (r) => {
+    await r.build(); await r.say('Please change:\n1. [frog] P: Frog\n   → say more\n'); r.frog.text = 'Hops far.'; await r.do('--did', 'frog', 'Said'); await r.build(); r.frog.text = 'Swims.'; r.write(); await r.say('Looks good, P (1 of 1): newt\n'); assert.ok(!r.file('rounds/1.json').asks[0].closed); assert.ok(!('frog' in r.file('approved.json')));
+  }));
+  it('a comment can be answered with several versions', review(async (r) => {
+    await r.build(); await r.say('Please change:\n1. [newt] P: Newt\n   → sadder\n'); for (const [f, c] of [['n1.png', GREEN], ['n2.png', WHITE]] as const) r.p.file(f, png(c));
+    const newt = r.items[2]; newt.options = { A: { text: 'Wet eyes', pic: 'n1.png' }, B: { text: 'Head down', pic: 'n2.png' } }; newt.advice = 'A'; await r.do('--did', 'newt', 'Two sadder ones'); await r.build();
+    assert.deepEqual(r.first, ['newt']); assert.deepEqual(Object.keys(r.on.newt!.options!), ['A', 'B']); assert.equal(r.on.newt!.said![0]!.words[0], 'sadder');
+    await r.say('Decided:\n- newt → B: Head down (Newt)\n'); delete newt.options; delete newt.advice; newt.pics = ['n2.png']; await r.do('--did', 'newt', 'His head is down'); await r.build(); assert.deepEqual(r.first, []); assert.equal(r.on.newt!.settled, 1);
   }));
   it('done, and nothing changed', review(async (r) => { await r.build(); await r.say(ASK); await r.do('--did', 'newt', 'Happier'); await r.build(); assert.match(r.out, /still looks exactly as it did/); }));
   it('a spot on a picture that did not change is on that picture', review(async (r) => { r.p.file('c.png', png(WHITE)); r.items[2].pics = [{ label: 'Front', src: 'b.png' }, { label: 'Back', src: 'c.png' }]; await r.build(); await r.say('Please change:\n1. [newt] P: Newt\n   → At 10% from the left, 20% from the top of "Back": tail\n   → At 1% from the left, 2% from the top of "Gone": ear\n'); r.p.file('b.png', png(GREEN)); await r.do('--did', 'newt', 'Longer'); await r.build();
@@ -126,12 +157,11 @@ describe('what was asked for stays open until the person closes it', { concurren
   it('decisions stay on a list', review(async (r) => {
     await r.build(); assert.ok(!r.on['decided-D1']); await r.say('Decided:\n- D1 → B: That (Which (one)?)\n   My comment: soon\n'); r.items.shift(); await r.build();
     assert.deepEqual(r.on['decided-D1']!.cells!.slice(0, 3), ['Which (one)?', 'That; soon', 'Nothing yet']); const p = r.data.parts.at(-1)!; assert.deepEqual([p.name, p.group], ['Decisions', 'Behind it']);
-    await r.do('--did', 'D1', 'It is that now'); await r.build(); await r.say('Looks good, Look here first (1 of 1): D1\n'); await r.build(); assert.deepEqual(r.first, []); assert.equal(r.on['decided-D1']!.cells![2], 'It is that now');
-    await r.say('Please change:\n1. [decided-D1] Decisions: Which (one)?\n   → I want this after all\n'); await r.do('--did', 'decided-D1', 'Back to this'); await r.build(); assert.deepEqual(r.first, ['decided-D1']);
-    await r.say('Looks good, Decisions (1 of 1): decided-D1\n'); await r.build(); assert.deepEqual(r.first, []);
+    await r.do('--did', 'D1', 'It is that now'); await r.build(); await r.say('Looks good, Look here first (1 of 1): D1\n'); await r.build(); assert.deepEqual(r.first, []); assert.equal(r.on['decided-D1']!.cells![2], 'It is that now'); assert.equal(r.file('rounds/1.json').asks[0].closed.how, 'accepted');
+    await r.say('Please change:\n1. [decided-D1] Decisions: Which (one)?\n   → I want this after all\n'); await r.do('--did', 'decided-D1', 'Back to this'); await r.build(); assert.deepEqual(r.first, []); assert.deepEqual(r.data.settled!.map((s) => s.of), ['decided-D1']);
   }));
   it('about something that is gone', review(async (r) => { await r.build(); await r.say('About things that are no longer on the page:\n- [x] → bring it back\n'); await r.build(); assert.deepEqual(r.first, ['x']); assert.deepEqual(r.on.x!.said![0]!.words, ['bring it back']); }));
-  it('nobody but the person closes', review(async (r) => { await r.build(); await r.say(ASK); const { code, out } = await r.p.run('answer.ts', '--did', 'frog', 'x'); assert.equal(code, 1); assert.match(out, /frog is not open/); assert.ok(!('closed' in r.file('rounds/1.json').asks[0])); }));
+  it('there is no command that closes', review(async (r) => { await r.build(); await r.say(ASK); const { code, out } = await r.p.run('answer.ts', '--did', 'frog', 'x'); assert.equal(code, 1); assert.match(out, /frog is not open/); assert.ok(!('closed' in r.file('rounds/1.json').asks[0])); }));
   it('lines that fit nowhere are named', review(async (r) => { await r.build(); assert.ok((await r.say('hello there\n\nLooks good, P (1 of 2): frog\n')).includes('read it yourself: "hello there"')); }));
   it('text that is no answer', review(async (r) => { await r.build(); assert.equal((await r.p.pipe('hello')).code, 1); assert.ok(!r.has('rounds')); }));
   it('a broken round is not thrown away', review(async (r) => { await r.build(); mkdirSync(join(r.p.d, 'rounds')); r.p.file('rounds/1.json', '{'); const { code, out } = await r.p.run('build.ts'); assert.equal(code, 1); assert.match(out, /repair it/); }));

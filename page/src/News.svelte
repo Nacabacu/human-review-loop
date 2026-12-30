@@ -10,7 +10,7 @@
   <!-- red only when nobody has said why: that one may be a mistake -->
   <div class={['news', { lost: l && !l.why, calm: l?.why, asked: r }]}>
     {#if l}
-      <p>{#if l.gone}<b>You approved this in round {l.round}.</b> It is not on the page any more.{:else}<b>Changed since your yes:</b> {l.what!.join(', ')}.{/if} {#if l.why}<Words t={l.why} of={i.id} />{:else}<b>Nobody has said why. It may be a mistake.</b>{/if}</p>
+      <p>{#if l.gone}<b>{l.asked ? 'This was done as you asked' : 'You approved this'} in round {l.round}.</b> It is not on the page any more.{:else}<b>Changed since {l.asked ? 'it was done as you asked' : 'your yes'}:</b> {l.what!.join(', ')}.{/if} {#if l.why}<Words t={l.why} of={i.id} />{:else}<b>Nobody has said why. It may be a mistake.</b>{/if}</p>
       {#if l.was?.length}<dl><div><dt>It was</dt><dd><Words t={l.was.join('\n')} of={i.id} /></dd></div></dl>{/if}
     {/if}
     {#if r}

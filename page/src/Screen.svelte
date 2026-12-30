@@ -6,7 +6,7 @@
   import Comment from './Comment.svelte';
   import Earlier from './Earlier.svelte';
   import Marked from './Marked.svelte';
-  import { isText, type Item, type Pic, type Section } from './model.ts';
+  import { fineNow, isText, type Item, type Pic, type Section } from './model.ts';
   import News from './News.svelte';
   import { goIn, talking, view } from './view.svelte.ts';
   // all: every text of this section that stands on a screen, in order. bare: the text of a cell without its number
@@ -24,7 +24,7 @@
   {#key i.id}
     <div class={['panel', { isgood: fine(i) || i.yes, issaid: talked(i), here: view.here === i.id }]} id="i-{i.id}" data-i={i.id}>
       {#if view.step?.id === i.id}<p class="stepped">{view.step.text}</p>{/if}
-      <p class="textno"><b class="num">{texts.find((t) => t.i === i)!.no}</b>Text {k + 1} of {all.length}{i.yes ? '. ✓ Your yes' : ''}</p>
+      <p class="textno"><b class="num">{texts.find((t) => t.i === i)!.no}</b>Text {k + 1} of {all.length}{i.yes ? '. ✓ ' + fineNow(i) : ''}</p>
       {#each i.cells! as c, n}{#if String(c ?? '').trim()}<div class={isText(s, n) ? 'words' : 'key'} lang={s.colLangs?.[n]}><Cell {i} {n} {s} {fixing} t={n ? c : bare(i, c)} /></div>{/if}{/each}
       <News {i} />
       {#if sent(i)}<p class="sent"><b>Sent.</b> {sent(i)}</p>{/if}

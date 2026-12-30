@@ -105,6 +105,7 @@ Nothing in the last two groups has a tick, and everything in them can be comment
 What makes a page easy to answer:
 
 - **Ask only what the person must decide.** If you can find it out, do. If there is an obvious default in work that is yours to do, take it and list it with a tick.
+- **Only ask what is open.** A repair with one sensible answer is no question: do it, and show it under *What I changed*. A question has two or more options that you would really build, and "yes, do it" against "leave it" is only one when leaving it is a good choice too.
 - **A question stands on its own**: how it is now, what each option leads to, your advice and why. The person can take your advice for all open questions with one press, so leave `advice` out where you have no real opinion. Someone who opens the page next week has forgotten this chat.
 - **Show options as pictures** when they are about looks. You can draft one without touching the project: change the page's style in `run` of `shots.json`.
 - **Repair only your own work.** If something is broken in what the user made, put it on the page with a drafted fix, and let them decide. Otherwise "new" shows something they have not made.
@@ -210,8 +211,9 @@ This makes it a round (`review/rounds/1.json`), remembers what each approved thi
 3. **A comment beats the option or the tick.** "B, only for beginners" is not plain B.
 4. **Do all of it.** If the same thing appears elsewhere (one frog in three levels), change it there too and say so. If the project can't do exactly what was asked, do the nearest thing that works and say what is different.
 5. **What is not in the text is not a yes.** It stays open.
-6. **Ask only where a comment can't be understood** or two of them contradict each other. A choice on the page is a yes to that option as it was described. Anything beyond it, such as publishing, spending money or deleting, still needs its own yes.
-7. **When something is asked for the second time**, your first understanding was wrong. Go back to the last good state (`review/kept/`), write down how you understand it now, and only then try again.
+6. **Don't ask back what was just answered.** A clear comment or a choice on the page is the order to do it: do it, without "shall I?" and without a new question about it. Ask only where a comment can't be understood or two of them contradict each other. A choice is a yes to that option as it was described. Anything beyond it, such as publishing, spending money or deleting, still needs its own yes.
+7. **When a comment can be met in more than one way**, and it is a matter of taste ("too sad", "make it more fun"), one try is a guess that costs the person another round. Make two or three real versions and let them choose: give the same thing `options`, each with its picture, film or sound, and your `advice`. Build them from what the person has said and chosen so far (*Decisions*, `review/rounds/`): keep what they liked, change what they did not, and make the versions differ in the one point that is open. Never offer one version alone, one that was turned down before, or one you would not build.
+8. **When something is asked for the second time**, your first understanding was wrong. Go back to the last good state (`review/kept/`), write down how you understand it now, and only then try again. Here versions to choose from are nearly always better than one more guess.
 
 **Say what you did**, one line for each thing, in words the person understands:
 
@@ -219,7 +221,7 @@ This makes it a round (`review/rounds/1.json`), remembers what each approved thi
 node SKILL/scripts/answer.ts review/content.json --did C-frog "Its eyes are further apart" --did D1 "7 hops, for beginners only" --see D1 L3 --not-done L2 "The engine can't do this" --unchecked "Sound on a phone"
 ```
 
-`--see` names the thing on the page where the result of a decision can be seen: all its pictures, films and sounds then stand beside the person's own words too, so name the one thing that shows this result and nothing else. `--not-done` is honest and welcome. **You never close anything yourself**: the page shows the last comment, what you did, and both pictures with a ring where the person pointed. Only their "Looks good" closes it. Write the line for `--did` so that it answers the comment by itself: what is different now, and what else changed because of it. It stands first; the `text` of the thing is folded away when it is long.
+`--see` names the thing on the page where the result of a decision can be seen. If the thing comes back, all pictures, films and sounds of that result stand beside the person's own words, so name the one thing that shows it and nothing else. `--not-done` is honest and welcome. **The person is not asked twice.** What they chose, and comments on words and numbers that you carried out, are only listed on the start page as "done as you asked", and close with their next answer if they say nothing against it. Only what they have to judge comes back, with the last comment, what you did, and both pictures with a ring where they pointed: a picture, sound or film they have not seen yet, what was not done, what they ask for the second time, and what shows no change (say with `--see` where it can be seen). Did you have to guess what a comment means? `--look C-frog` brings it back too. Write the line for `--did` so that it answers the comment by itself: what is different now, and what else changed because of it. It stands first; the `text` of the thing is folded away when it is long.
 
 **Then update the page:**
 
