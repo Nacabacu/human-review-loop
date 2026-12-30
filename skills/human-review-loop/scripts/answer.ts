@@ -15,7 +15,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { load, readContent, readText, save, start, Stop, today, sayUnread } from './common.ts';
 import { Content, ID } from './content.ts';
-import { DONE, itemsOf, keep, mark, openAsks, readRounds } from './rounds.ts';
+import { DONE, itemsOf, JOINED, keep, mark, openAsks, readRounds } from './rounds.ts';
 import type { Approved, Ask, Round } from './types.ts';
 
 const HEAD = /^(Decided:|Please change:|Written before the last change, so maybe done already:|Anything else:|About things that are no longer on the page:|Looks good, .*\(\d+ of \d+\): .*|Not answered yet, so not a yes: .*)\s*$/;
@@ -88,6 +88,12 @@ export async function take(file: string, text: string): Promise<void> {
       delete yes[k]; // the person agrees that it is gone
     }
     close(k, 'accepted'); good.push(k);
+  }
+  // the page showed these at another thing, so the answer to that thing is the answer to them
+  for (const [k, [first, a]] of asks) {
+    const at = (marks?.[JOINED + k] || '').split(' ').filter(Boolean); if (!at.length || a.closed) continue; const again = fresh.filter((f) => at.includes(f.id));
+    for (const f of again) { f.same = [...new Set([...(f.same || []), ...(a.same || []), k])]; f.since = Math.min(f.since ?? n, a.since ?? first.round); }
+    if (again.length || good.some((g) => at.includes(g))) close(k, again.length ? (again.every((f) => f.decided) ? 'answered' : 'asked again') : 'accepted');
   }
   // the page listed these as done, and the person had nothing against it
   for (const [k, [first]] of asks) {

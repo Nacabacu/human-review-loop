@@ -1,5 +1,5 @@
 // The shortest way through a review: what waits, Next, answers before they are sent, many pictures, designs side by side, texts, a flow on a phone. node tests/easier.test.ts
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chrome, nap } from '../skills/human-review-loop/scripts/chrome.ts';
 import { ok, run, test } from './lib.ts';
@@ -80,5 +80,13 @@ await test(async (d) => {
   await press('#i-p2 .pair button', 0); ok('nobody points at a picture from before', (await see('#aim')) === 'This is how it was then.'); await js(`document.querySelector('#stage img').click(); review.flush()`); ok('a click there does nothing', !(await js(`document.querySelectorAll('.pin').length`))); await press('#following'); ok('Next shows the picture of now', (await js(`document.querySelector('#states [aria-pressed=true]').innerText`)) === 'Now' && (await see('#big-title')) === 'Plant 1', await see('#states')); await press('#prev'); ok('and so does Previous', (await js(`document.querySelector('#states [aria-pressed=true]').innerText`)) === 'Now'); await press('#shut');
   await js(`review.visit(review.items.get('decided-D1')); review.flush()`); ok('a decision keeps its reason', /Square Square now|The advice was A: They look like leaves\./.test(await see('#i-decided-D1')) && /People sleep\./.test(await see('#i-decided-D2')) && !/The advice was/.test(await see('#i-decided-D2')), await see('#i-decided-D1'));
   await js(`location.hash = 'this-round'`); await nap(80); ok('an old address still leads somewhere', /^Changed again/.test(await where()), await where());
+
+  // a comment that led to a question: one card, and the old picture is not taken for an answer of the new question
+  rmSync(join(d, 'rounds'), { recursive: true }); rmSync(join(d, 'approved.json'), { force: true }); await js('localStorage.clear()'); const icons = (id: string, name: string, from: number) => ({ id, name, options: Object.fromEntries(['A', 'B'].map((k, n) => [k, { text: 'Icon ' + k, pic: art(`${id}${k}.png`, from + n * 40) }])) });
+  await page({ id: 'ask', name: 'Decide', items: [icons('I1', 'Which icon do you like?', 10)] }); say('Please change:\n1. [I1] Decide: Which icon do you like?\n   → too messy\n   → At 20% from the left, 20% from the top of "A": what is this?\n'); run('answer.ts', file, '--did', 'I1', 'Two simple ones', '--see', 'I1', 'I2');
+  await page({ id: 'ask', name: 'Decide', items: [icons('I2', 'Which icon?', 120)] }); ok('one subject waits once', (await js(`review.turns.map((p) => p.turn + ':' + p.sections.flatMap((s) => s.items.map((i) => i.id)).join()).join(' ')`)) === 'questions:I2' && /^What you asked for is done\. 1 thing waits for you\.$/.test(await see('.lead')), await see('.lead'));
+  await turn('questions'); ok('with the comment, what was done, and the answers', /You said too messy 1 ?what is this\? I did Two simple ones/.test(await see('#i-I2 .news')) && (await js(`document.querySelectorAll('#i-I2 .pick input').length`)) === 2, await see('#i-I2'));
+  const inPick = await js<string[]>(`[...document.querySelectorAll('#i-I2 .pick img')].map((x) => x.src)`), all2 = await js<string[]>(`['A', 'B'].map((k) => JSON.parse(document.getElementById('media').textContent)[review.items.get('I2').options[k].pic.src])`);
+  ok('each answer has its own picture', JSON.stringify(inPick) === JSON.stringify(all2), inPick.length); ok('and the old one stands above, with the ring', (await js(`document.querySelectorAll('#i-I2 .ring').length`)) === 1 && /The old A When you wrote this/.test(await see('#i-I2')));
   ok('no errors', !b.errors.length, b.errors);
 }, () => b.close());

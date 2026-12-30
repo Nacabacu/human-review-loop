@@ -35,6 +35,8 @@ export type Item = {
   yes?: number; lost?: Lost; said?: Said[]; see?: string[];
   /** Fine without a yes of its own: it was done as asked, and nothing about it is left to judge. */
   settled?: number;
+  /** What was asked about this is shown and answered at another thing, the one that waits: these are its ids. */
+  joined?: string[];
   /** What changed this decision later, and the picture of the option that was chosen. */
   later?: string; chosen?: Pic;
 };
@@ -56,6 +58,8 @@ export type Snapshot = { words: Record<string, any>; pics?: Kept[]; sounds?: Kep
 export type Approved = Snapshot & { round: number; date: string; asked?: number };
 export type Ask = {
   id: string; name: string; said: string[]; decided?: string; why?: string; advice?: string; late?: boolean; since?: number; was?: Snapshot; mark?: string; approved?: Approved;
-  did?: string; done?: boolean; look?: boolean; see?: string[]; date?: string; closed?: { how: string; round: number; date: string };
+  did?: string; done?: boolean; look?: boolean; see?: string[];
+  /** Asked about first under these ids. Their rounds belong to the story of this one. */
+  same?: string[]; date?: string; closed?: { how: string; round: number; date: string };
 };
 export type Round = { round: number; date: string; page: string; asks: Ask[]; good: string[]; also: Record<string, string>; unchecked: string; text: string };

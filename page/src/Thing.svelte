@@ -4,7 +4,7 @@
   import Comment from './Comment.svelte';
   import Earlier from './Earlier.svelte';
   import Films from './Films.svelte';
-  import { allPics, codeOf, D, items, live, media, paired, sides, type Item } from './model.ts';
+  import { allPics, codeOf, D, isBefore, items, live, media, paired, sides, type Item } from './model.ts';
   import News from './News.svelte';
   import Pictures from './Pictures.svelte';
   import Question from './Question.svelte';
@@ -15,7 +15,7 @@
   const saying = $derived(talking.has(i.id) || !!said(i) || !!topics(i).length || !!reasons(i).length || !!spot(i)), approved = $derived(!!i.yes && /^(Your yes|As you asked)/.test(i.tag || '')), code = $derived(!i.auto && i.id.length < 20 ? codeOf(i) : ''), side = $derived(sides(i)), was = $derived(sent(i));
   const plain = $derived((i.pics || []).map((_, n) => n).filter((n) => !side?.used.has(n))); // the pictures of a question that belong to no answer
   // After a comment the proof comes first: the pictures the person pointed at, or else all that changed. The rest is folded away, and says so
-  const placed = $derived(paired(i.pics || [])), pointed = $derived([...placed.pairs, ...placed.rest.map((x) => [x])].filter((l) => l.some(({ p }) => p.pins))), proof = $derived(which || !i.said ? [] : pointed.length ? pointed : placed.pairs), first = $derived(new Set(proof.flat().map(({ n }) => n)));
+  const placed = $derived(paired(i.pics || [])), pointed = $derived([...placed.pairs, ...placed.rest.map((x) => [x])].filter((l) => l.some(({ p }) => p.pins))), proof = $derived(which || !i.said ? [] : pointed.length ? (pointed.flat().every(({ p }) => isBefore(p)) ? [] : pointed) : placed.pairs), first = $derived(new Set(proof.flat().map(({ n }) => n)));
   const others = $derived(proof.length ? new Set((i.pics || []).map((_, n) => n).filter((n) => !first.has(n))) : new Set<number>()), changed = $derived(placed.pairs.filter((l) => !proof.includes(l)).length);
   const long = $derived(!!(proof.length || (i.said && i.videos?.some((v) => v.tag))) && (i.text || '').length + (i.html || '').replace(/<[^>]+>/g, '').length > 220);
   // a file of the project opens from the disk: the server gives out nothing but this page
