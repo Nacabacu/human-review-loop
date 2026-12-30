@@ -41,7 +41,7 @@ export type Section = {
 };
 export type Part = { id: string; name: string; group: string; say: string; sections: Section[] };
 export type PageData = {
-  project: string; id: string; title: string; lang2: string; intro: string; made: string; parts: Part[]; round: number; news: string; code: string; leftOut?: [string, string][]; past?: Past[];
+  project: string; id: string; title: string; lang2: string; intro: string; made: string; parts: Part[]; round: number; news: string; code: string; unchecked?: string; leftOut?: [string, string][]; past?: Past[];
 };
 
 // What is kept in the project between two builds
@@ -49,7 +49,7 @@ export type Kept = { label: string; sha: string; file: string; pixel?: boolean }
 export type Snapshot = { words: Record<string, any>; pics?: Kept[]; sounds?: Kept[]; videos?: Kept[]; own?: string };
 export type Approved = Snapshot & { round: number; date: string };
 export type Ask = {
-  id: string; name: string; said: string[]; decided?: string; late?: boolean; since?: number; was?: Snapshot; mark?: string; approved?: Approved;
+  id: string; name: string; said: string[]; decided?: string; why?: string; advice?: string; late?: boolean; since?: number; was?: Snapshot; mark?: string; approved?: Approved;
   did?: string; done?: boolean; see?: string[]; date?: string; closed?: { how: string; round: number; date: string };
 };
 export type Round = { round: number; date: string; page: string; asks: Ask[]; good: string[]; also: Record<string, string>; unchecked: string; text: string };

@@ -2,15 +2,21 @@
 import { flushSync } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { isOpen, S, set, talked } from './answers.svelte.ts';
-import { allPics, asks, D, inWords, items, round, treesWith, type Item, type Part, type Past, type Section, type Tree } from './model.ts';
+import { allPics, asks, D, front, hidden, inWords, items, treesWith, turnOf, turns, type Item, type Part, type Past, type Section, type Tree } from './model.ts';
 
 type Filter = { see: 'all' | 'open' | 'said'; tag: string; yes?: boolean; find?: string; with?: string };
 export const view = $state({
   part: null as Part | null, section: null as Section | null, turn: 0, limit: 30, here: '', menu: false,
   filter: {} as Record<string, Filter>, chosen: {} as Record<string, string>, lastTree: '',
   large: null as { id: string; n: number } | null, peek: null as { id: string; at: HTMLElement } | null, song: null as string | null,
-  back: null as { name: string; id: string; part: Part | null; section: Section | null; y: number } | null,
+  back: null as { name: string; id: string; part: Part | null; section: Section | null; y: number; find?: string } | null,
+  /** The thing that a search, a link or Next leads to. A list that shows one thing at a time opens at it. */
+  show: '', find: '', step: null as { id: string; text: string } | null,
+  /** "One by one": the things to go through in the large view. */
+  walk: null as string[] | null,
 });
+/** What Next has shown and the person has left open. */
+export const skipped = new SvelteSet<string>();
 /** Comments that were opened by hand and may still be empty. */
 export const talking = new SvelteSet<string>();
 const pos: Record<string, number> = {}, lastSection: Record<string, Section> = {}, blank = (): Filter => ({ see: 'all', tag: '' });
@@ -22,7 +28,7 @@ export const filterOf = (s: Section): Filter => view.filter[s.key] || blank();
 
 /** What a section shows: its things, or for trees its trees. */
 export function shown(s: Section): { list: Item[]; yes: Item[]; fold: boolean } {
-  const f = filterOf(s), yes = s.refs ? [] : s.items.filter((i) => i.yes && !talked(i)), fold = !!yes.length && !f.yes && f.see === 'all' && !f.tag;
+  const f = filterOf(s), yes = s.refs ? [] : s.items.filter((i) => i.yes && !talked(i)), fold = !!yes.length && yes.length < s.items.length && !f.yes && f.see === 'all' && !f.tag;
   return { yes, fold, list: s.items.filter((i) => !(fold && yes.includes(i)) && (!f.tag || (i.tags || []).includes(f.tag)) && (f.see === 'all' || (f.see === 'open' ? isOpen(i) : talked(i)))) };
 }
 export function shownTrees(s: Section): Tree[] {
@@ -40,7 +46,7 @@ export function open(p?: Part | null, s?: Section | null, { quiet = false, stay 
   const section = p ? s || lastSection[p.id] || p.sections[0]! : null; if (p) lastSection[p.id] = section!;
   flushSync(() => {
     frozen = section ? { key: section.key, list: section.trees ? [] : shown(section).list, trees: section.trees ? shownTrees(section) : [] } : null;
-    Object.assign(view, { part: p || null, section, turn: view.turn + 1, limit: section?.trees ? 6 : 30, chosen: {}, menu: false, song: null, here: '', peek: null, back: null });
+    Object.assign(view, { part: p || null, section, turn: view.turn + 1, limit: section?.trees ? 6 : 30, chosen: {}, menu: false, song: null, here: '', peek: null, back: null, step: null });
   });
   const y = stay ? scrollY : pos[spot()] || 0;
   while (view.limit < size() && document.body.scrollHeight < y + innerHeight) more(30);
@@ -52,24 +58,38 @@ export function filter(s: Section, change: Partial<Filter>): void {
 
 let fading: ReturnType<typeof setTimeout> | undefined;
 function mark(id: string): void { flushSync(() => { view.here = id; }); clearTimeout(fading); fading = setTimeout(() => { view.here = ''; }, 2500); }
+/** The box of a thing. A small picture and its comment have no box of their own around them. */
+const boxOf = (id: string): HTMLElement | null => { const a = byId('i-' + id); return a && !a.offsetHeight && a.firstElementChild ? a.firstElementChild as HTMLElement : a; };
 function jump(i: Item): void {
+  flushSync(() => { view.show = ''; }); flushSync(() => { view.show = i.id; });
   while (!byId('i-' + i.id) && view.limit < size()) more(30);
-  const a = byId('i-' + i.id); if (!a) return;
+  const a = boxOf(i.id); if (!a) return;
+  const w = a.closest<HTMLElement>('.screen'); if (w) { const r = w.getBoundingClientRect(); if (r.top > innerHeight * .4 || r.bottom < 260) w.scrollIntoView({ block: 'start' }); return mark(i.id); }
   a.scrollIntoView({ block: a.offsetHeight > innerHeight * .7 ? 'start' : 'center' }); mark(i.id);
 }
 export function visit(i?: Item): void {
-  if (!i) return; if (i.section.trees) return visitTree(i);
-  if (!isSection(i.section) || !byId('i-' + i.id)) { view.filter[i.section.key] = { ...blank(), yes: true }; open(i.part, i.section); }
+  if (i) visitIn(i, (hidden(i.part) && turnOf.get(i.id)) || i.section);
+}
+function visitIn(i: Item, s: Section): void {
+  if (s.trees) return visitTree(i, s);
+  if (!isSection(s) || !listNow().includes(i)) { view.filter[s.key] = { ...blank(), yes: true }; open(s.part, s); }
   jump(i);
+}
+/** Goes to a thing of the section that is open. */
+export const goIn = (i: Item): void => visitIn(i, view.section!);
+/** Goes to what was found. The menu closes, and one press leads back to what else was found. */
+export function found(i: Item): void {
+  const back = { name: `“${view.find.trim()}”`, find: view.find, id: '', part: view.part, section: view.section, y: scrollY };
+  view.find = ''; visit(i); flushSync(() => { view.back = back; });
 }
 
 /** Goes to another thing and remembers the place, so that one press leads back to it. */
-export function follow(to: Item, from?: Element | null): void {
-  const i = items.get(from?.closest<HTMLElement>('[data-i]')?.dataset.i || ''), back = { name: i?.name || view.section?.name || 'the start', id: i?.id || '', part: view.part, section: view.section, y: scrollY };
+export function follow(to: Item, from?: Element | null, name = ''): void {
+  const i = items.get(from?.closest<HTMLElement>('[data-i]')?.dataset.i || ''), back = { name: name || i?.name || view.section?.name || 'the start', id: i?.id || '', part: view.part, section: view.section, y: scrollY };
   visit(to); flushSync(() => { view.back = back; });
 }
 export function goBack(): void {
-  const b = view.back; if (!b) return; pos[b.section ? b.section.key : 'start'] = b.y; open(b.part, b.section, { quiet: true }); if (b.id) { mark(b.id); byId('i-' + b.id)?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); }
+  const b = view.back; if (!b) return; pos[b.section ? b.section.key : 'start'] = b.y; open(b.part, b.section, { quiet: true }); if (b.find) { flushSync(() => { view.find = b.find!; view.menu = true; }); byId('find')?.focus(); } if (b.id) { mark(b.id); byId('i-' + b.id)?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); }
 }
 
 // ---- trees
@@ -85,13 +105,6 @@ export function visitTree(i: Item, s = i.section): void {
 }
 export function showTrees(i: Item): void {
   const s = treesWith.get(i.id)![0]!.home; view.filter[s.key] = { ...blank(), with: i.id }; pos[s.key] = 0; open(s.part, s); scrollTo(0, 0);
-}
-function nextInTrees(): boolean {
-  const boxes = treeBoxes(), k = Math.max(0, boxes.findIndex((b) => b.getBoundingClientRect().bottom > 160)), openIn = (t: Tree) => treeItems(t).filter(isOpen), all = treesNow();
-  let n = all.findIndex((t, x) => x >= k && openIn(t).length); if (n < 0) return false;
-  if (n === k && openIn(all[k]!).length === 1 && openIn(all[k]!)[0]!.id === view.chosen[all[k]!.key]) { n = all.findIndex((t, x) => x > k && openIn(t).length); if (n < 0) return false; }
-  if (n >= view.limit) more(n + 1 - view.limit);
-  const t = all[n]!, list = openIn(t), at = list.findIndex((i) => i.id === view.chosen[t.key]); choose(t, list[(at + 1) % list.length]!); treeBoxes()[n]?.scrollIntoView({ block: 'start' }); return true;
 }
 
 // ---- what a code in a text stands for
@@ -111,31 +124,41 @@ export const codesIn = (i: Item) => (box: HTMLElement): void => {
 // ---- one picture large
 export function large(i: Item, n: number): void { flushSync(() => { view.large = { id: i.id, n }; }); }
 export function closeLarge(): void {
-  const i = view.large && items.get(view.large.id); if (i) set('pins ' + i.id, (S.v['pins ' + i.id] || []).filter((p: { t: string }) => p.t.trim())); view.large = null;
+  const i = view.large && items.get(view.large.id); if (i) set('pins ' + i.id, (S.v['pins ' + i.id] || []).filter((p: { t: string }) => p.t.trim())); view.large = null; view.walk = null;
 }
 /** To the next or the last thing that has pictures. */
 export function step(d: 1 | -1): void {
-  const at = view.large; if (!at || !view.section) return; const go = (i: Item) => large(i, Math.min(at.n, allPics(i).length - 1));
+  const at = view.large; if (!at || !view.section) return; const go = (i: Item) => large(i, front(i));
+  if (view.walk) { const id = view.walk[view.walk.indexOf(at.id) + d]; if (id) { go(items.get(id)!); boxOf(id)?.scrollIntoView({ block: 'center' }); } else if (d > 0) closeLarge(); return; }
   if (view.section.trees) {
     const withPics = (t: Tree) => treeItems(t).filter((i) => allPics(i).length), all = treesNow(); let n = Math.max(0, all.findIndex((t) => t.key === view.lastTree)), list = withPics(all[n]!), k = list.findIndex((i) => i.id === at.id) + d;
     if (!list[k]) { n += d; if (!all[n]) return; if (n >= view.limit) more(6); list = withPics(all[n]!); k = d > 0 ? 0 : list.length - 1; if (!list[k]) return; }
     choose(all[n]!, list[k]!); treeBoxes()[n]?.scrollIntoView({ block: 'start' }); return go(list[k]!);
   }
   const list = listNow().filter((i) => allPics(i).length), i = list[list.findIndex((x) => x.id === at.id) + d]; if (!i) return;
-  while (!byId('i-' + i.id) && view.limit < size()) more(30); go(i); byId('i-' + i.id)?.scrollIntoView({ block: 'center' });
+  while (!byId('i-' + i.id) && view.limit < size()) more(30); go(i); boxOf(i.id)?.scrollIntoView({ block: 'center' });
 }
 
-/** To the next thing that waits for an answer: first what stands in the first part, in its order. */
+const WHAT = { questions: ['question', 'questions'], done: ['thing you asked for', 'things you asked for'], changed: ['thing that changed after your yes', 'things that changed after your yes'], new: ['new thing', 'new things'] };
+const inTurn = (s: Section): Item[] => (s.trees ? [...new Set((isSection(s) ? treesNow() : s.trees).flatMap(treeItems))] : isSection(s) ? listNow() : s.items);
+let last = '';
+/** To the next thing that waits for an answer: on this page first, then in the order of the menu. What is left open is not shown again until the rest is done. */
 export function next(): void {
-  if (view.section?.trees && nextInTrees()) return;
-  const all = [...items.values()], seen = [...document.querySelectorAll<HTMLElement>('#main [data-i]')], from = seen.find((a) => a.getBoundingClientRect().top > 100)?.dataset.i, here = view.here && byId('i-' + view.here) ? view.here : '';
-  const place = (list: Item[], id?: string) => list.findIndex((i) => i.id === id), k = from ? place(all, from) : view.section ? place(all, view.section.items.at(-1)!.id) + 1 : 0, after = here ? Math.max(k, place(all, here) + 1) : k;
-  const mine = round ? round.sections[0]!.items : [], now = Math.max(0, place(mine, here || from)), first = round && isPart(round) ? [...mine.slice(now + (here ? 1 : 0)), ...mine].find(isOpen) : mine.find(isOpen);
-  if (!first) return visit([...all.slice(after), ...all.slice(0, after)].find(isOpen));
-  if (!isPart(round)) open(round); jump(first);
+  if (last && isOpen(items.get(last)!)) skipped.add(last);
+  let again = false;
+  if ([...turnOf.keys()].every((id) => !isOpen(items.get(id)!) || skipped.has(id))) { if (view.step || !skipped.size) { view.step = null; last = ''; return; } skipped.clear(); again = true; }
+  const good = (i: Item) => asks(i) && isOpen(i) && !skipped.has(i.id), seen = (a?: HTMLElement | null) => { const r = a?.getBoundingClientRect(); return !!r && r.bottom > 60 && r.top < innerHeight; };
+  let s = again ? null : view.section, i: Item | undefined;
+  if (s) {
+    const l = inTurn(s), first = [...document.querySelectorAll<HTMLElement>('#main [data-i]')].find((a) => (boxOf(a.dataset.i!)?.getBoundingClientRect().bottom ?? 0) > 160)?.dataset.i;
+    const k = last && seen(boxOf(last)) ? l.findIndex((x) => x.id === last) + 1 : Math.max(0, l.findIndex((x) => x.id === first)); i = l.slice(k).find(good) || l.find(good);
+  }
+  if (!i) for (s of turns.flatMap((p) => p.sections)) if ((i = s.items.find(good))) break;
+  if (!i || !s) return; last = i.id; visitIn(i, s);
+  const p = turnOf.get(i.id)!.part, all = p.sections.flatMap((x) => x.items), [one, many] = WHAT[p.turn!]; flushSync(() => { view.step = { id: last, text: all.length > 1 ? `${all.indexOf(i!) + 1} of ${all.length} ${many}` : `The only ${one}` }; });
 }
 export function route(): void {
   const h = decodeURIComponent(location.hash.slice(1)), i = items.get(h); if (i) return visit(i);
-  const [p, s] = h.split('/'), part = D.parts.find((x) => x.id === p); open(part, part?.sections.find((x) => x.id === s), { quiet: true });
+  const [p, s] = h.split('/'), part = [...turns, ...D.parts].find((x) => (p === 'this-round' ? x.turn === 'done' || x.turn === 'changed' : x.id === p)); open(part, part?.sections.find((x) => x.id === s), { quiet: true });
 }
 export const canAsk = (s: Section): boolean => s.items.some(asks);

@@ -143,14 +143,14 @@ function ring(i: Item, a: Ask, on: Map<string, NonNullable<Pic['pins']>>, media:
 
 /** Everything the person has decided on these pages, newest first. A question leaves the page once it is answered, and here it stays. */
 function listDecisions(parts: Part[], done: Round[], media: Media, base: string): void {
-  const log = new Map<string, { name: string; said: string[]; date: string; did: string }>(), chosen = new Map<string, Kept>();
+  const log = new Map<string, { name: string; said: string[]; date: string; did: string; why?: string }>(), chosen = new Map<string, Kept>();
   for (const r of done) for (const a of r.asks) {
-    if (a.decided) { const pic = a.was?.pics?.find((p) => p.label === a.decided); if (pic) chosen.set(a.id, pic); else chosen.delete(a.id); log.delete(a.id); log.set(a.id, { name: a.name || a.id, said: [a.said[0]!.replace(/^[A-Z]: /, ''), ...a.said.slice(1)], date: a.date || r.date, did: '' }); }
+    if (a.decided) { const pic = a.was?.pics?.find((p) => p.label === a.decided); if (pic) chosen.set(a.id, pic); else chosen.delete(a.id); log.delete(a.id); log.set(a.id, { name: a.name || a.id, said: [a.said[0]!.replace(/^[A-Z]: /, ''), ...a.said.slice(1)], date: a.date || r.date, did: '', ...(a.why ? { why: !a.advice || a.advice === a.decided ? a.why : `The advice was ${a.advice}: ${a.why}` } : {}) }); }
     else if (log.has(a.id)) log.get(a.id)!.said.push(...a.said); else continue;
     log.get(a.id)!.did = a.did ? (a.done === false ? 'Not done: ' : '') + a.did : 'Nothing yet';
   }
   if (!log.size) return;
-  const items = [...log].reverse().map(([k, d]): Item => ({ id: 'decided-' + k, name: d.name, cells: [d.name, d.said.map((x) => x.replace(/\.+$/, '')).join('; '), d.did, day(d.date)], print: sha(sorted(d), 8) }));
+  const items = [...log].reverse().map(([k, d]): Item => ({ id: 'decided-' + k, name: d.name, cells: [d.name, d.said.map((x) => x.replace(/\.+$/, '')).join('; '), d.did, day(d.date)], ...(d.why ? { why: d.why } : {}), print: sha(sorted(d), 8) }));
   for (const i of items) { const o = chosen.get(i.id.slice(8)), pic = o && keptPic(o, '', media, base, i.id); if (pic) i.chosen = pic; }
   const mine: Section = { id: 'from-reviews', name: 'From your reviews', cols: ['Question', 'Your answer', 'What became of it', 'When'], items };
   const own = parts.find((p) => p.id === 'decisions');
@@ -158,7 +158,7 @@ function listDecisions(parts: Part[], done: Round[], media: Media, base: string)
   parts.push({ id: 'decisions', name: 'Decisions', group: parts.filter((p) => !waits(p)).at(-1)?.group || 'Behind it', say: 'What you have decided so far.', sections: [mine] });
 }
 
-export type Answered = { round: number; news: string; marks: Record<string, string> };
+export type Answered = { round: number; news: string; unchecked: string; marks: Record<string, string> };
 
 /** Marks what was approved, reopens what has changed since, and puts everything that waits for the person in front. */
 export async function putOnPage(parts: Part[], media: Media, base: string, warnings: string[]): Promise<Answered> {
@@ -223,7 +223,7 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
     id: 'this-round', name: 'Look here first', group: parts.find(waits)?.group || 'Your turn', say: 'What you approved and has changed, and what you asked for.',
     sections: [{ id: 'all', name: 'Look here first', items: extra, refs: [...first, ...asked], lost: first.length }],
   });
-  return { round: (done.at(-1)?.round || 0) + 1, news: said.join(' '), marks: Object.fromEntries([...now].filter(([k]) => here.get(k)!.tick)) };
+  return { round: (done.at(-1)?.round || 0) + 1, news: said.join(' '), unchecked: skipped || '', marks: Object.fromEntries([...now].filter(([k]) => here.get(k)!.tick)) };
 }
 
 const CODE = /(?<![\p{L}\p{N}_/#.@-])[A-Z]{1,2}\d+(?![\p{L}\p{N}_]|[-.]\p{N})/gu;

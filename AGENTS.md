@@ -13,7 +13,7 @@ This is the source of the skill `human-review-loop`. To *use* the skill, read [`
 | `page/src/` | The review page, in Svelte |
 | `examples/` | Small projects with a review page. `sh examples/build.sh` builds them, and the tests use them |
 | `tests/` | One file for each subject. `tests/lib.ts` and `tests/project.ts` are shared |
-| `docs/` | Pictures for the README. `sh examples/build.sh && node docs/pictures.ts` takes them again. `ONLY=loop` makes only the animation, and `KEEP=<folder>` also saves it as a film |
+| `docs/` | Pictures for the README. `sh examples/build.sh && node docs/pictures.ts` takes them again. `ONLY=loop` makes only the animation, `ONLY=pictures` all the others, and `KEEP=<folder>` also saves it as a film |
 
 ## Commands
 

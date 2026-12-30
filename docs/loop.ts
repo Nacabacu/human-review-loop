@@ -27,7 +27,7 @@ export async function loop(b: Browser, go: (page: string, w: number, h: number, 
   await box('shut', '#shut'); await click(...middle(at.shut!)); await nap(300); await b.js('document.activeElement?.blur()'); await near('C-gull'); await box('send', '#send'); await take('ready');
   await click(...middle(at.send!)); for (let k = 0; k < 100 && !/has sent this:/.test(heard.out); k++) await nap(50); await nap(300); await take('sent');
   const text = heard.out.split('has sent this:')[1]?.trim().split('\n').filter((l) => l && !/^Not answered/.test(l)).join('\n'); if (!text?.includes(SAY)) throw new Error('the agent got nothing: ' + heard.out);
-  await go('platformer/review/human-review', W, H, SCALE); await b.js(`review.open(review.data.parts.find((p) => p.id === 'this-round'))`); await nap(300); await near('C-gull', 4);
+  await go('platformer/review/human-review', W, H, SCALE); await b.js(`review.open(review.turns.find((p) => p.turn === 'done'))`); await nap(300); await near('C-gull', 4);
   await box('news', '#i-C-gull .news'); await box('now', '#i-C-gull .pair .now img'); await box('good', '#i-C-gull .good'); await take('next');
   await click(...middle(at.good!)); await nap(300); await b.js('document.activeElement?.blur()'); await near('C-gull', 4); await take('done');
 

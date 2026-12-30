@@ -81,7 +81,8 @@ async function serve(content: string, port: number): Promise<void> {
   for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, end);
   setInterval(() => {
     if (!existsSync(at.base)) return end(); if (pages.size || waiting.size) seen = Date.now(); else if (Date.now() - seen > IDLE) return end();
-    const now = existsSync(at.page) ? statSync(at.page).mtimeMs : built; if (now === built) return; built = now; for (const r of pages) r.write('event: new\ndata: 1\n\n');
+    const now = existsSync(at.page) ? statSync(at.page).mtimeMs : built; if (now === built) return; built = now; if (!pages.size) return;
+    const round = readFileSync(at.page, 'utf8').match(/"round":(\d+),"news"/)?.[1] || 1; for (const r of pages) r.write(`event: new\ndata: ${round}\n\n`);
   }, 300);
 }
 

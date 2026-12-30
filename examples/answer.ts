@@ -6,8 +6,8 @@ const press = (id: string, css: string) => b.js(`(() => { review.visit(review.it
 const write = (css: string, t: string) => b.js(`(() => { const x = document.querySelector(${q(css)}); x.value = ${q(t)}; x.dispatchEvent(new Event('input', { bubbles: true })); review.flush(); })()`);
 try {
   await b.size(1280, 900); await b.go(page); await nap(200);
-  for (const [id, o] of Object.entries(a.pick || {})) await press(id, `.pick > :nth-child(${o.charCodeAt(0) - 64}) input`);
-  for (const id of a.good || []) await press(id, '.good');
+  for (const [id, o] of Object.entries(a.pick || {})) await press(id, `.pick input[value="${o}"]`);
+  for (const id of a.good || []) if (await b.js(`(() => { review.visit(review.items.get(${q(id)})); return !!document.getElementById('i-' + ${q(id)})?.querySelector('.good'); })()`)) await press(id, '.good'); else { await press(id, '.zoom'); await b.js(`document.getElementById('fine').click(); document.getElementById('shut').click(); review.flush()`); } // among many small pictures the yes is in the large view
   for (const [id, t] of Object.entries(a.say || {})) { await press(id, '.talk'); await write(`#i-${id} .say textarea`, t); }
   for (const [id, [x, y, t]] of Object.entries(a.at || {})) { // on the picture of now, opened large
     await b.js(`(() => { const i = review.items.get(${q(id)}), now = (i.pics || []).findIndex((p) => p.now); review.visit(i); review.large(i, now < 0 ? 0 : now); review.flush(); })()`); await nap(150);

@@ -4,16 +4,14 @@
   import { follow } from './view.svelte.ts';
   import Words from './Words.svelte';
   let { i }: { i: Item } = $props();
-  const r = $derived(i.said?.at(-1));
+  const r = $derived(i.said?.at(-1)), l = $derived(i.lost);
 </script>
-{#if i.lost || r}
-  <div class={['news', { lost: i.lost, asked: r }]}>
-    {#if i.lost}
-      <p><b>You approved this in round {i.lost.round}.</b> {i.lost.gone ? 'It is not on the page any more.' : `It has changed since: ${i.lost.what!.join(', ')}.`}</p>
-      <dl>
-        {#if i.lost.was?.length}<div><dt>It was</dt><dd><Words t={i.lost.was.join('\n')} of={i.id} /></dd></div>{/if}
-        <div><dt>Why</dt><dd><Words t={i.lost.why || 'Nobody has said why. It may be a mistake.'} of={i.id} /></dd></div>
-      </dl>
+{#if l || r}
+  <!-- red only when nobody has said why: that one may be a mistake -->
+  <div class={['news', { lost: l && !l.why, calm: l?.why, asked: r }]}>
+    {#if l}
+      <p>{#if l.gone}<b>You approved this in round {l.round}.</b> It is not on the page any more.{:else}<b>Changed since your yes:</b> {l.what!.join(', ')}.{/if} {#if l.why}<Words t={l.why} of={i.id} />{:else}<b>Nobody has said why. It may be a mistake.</b>{/if}</p>
+      {#if l.was?.length}<dl><div><dt>It was</dt><dd><Words t={l.was.join('\n')} of={i.id} /></dd></div></dl>{/if}
     {/if}
     {#if r}
       <dl>

@@ -2,8 +2,10 @@
 import type { Clip, Item as Built, PageData, Part as BuiltPart, Past, Pic, Section as BuiltSection, Tree as BuiltTree } from '../../skills/human-review-loop/scripts/types.ts';
 
 export type Tree = BuiltTree & { home: Section; all: string[]; key: string; words: string };
-export type Section = Omit<BuiltSection, 'items' | 'trees'> & { key: string; items: Item[]; trees?: Tree[]; part: Part };
-export type Part = Omit<BuiltPart, 'sections'> & { sections: Section[] };
+/** of: the section where these things live, when this one only gathers what waits for the person. */
+export type Section = Omit<BuiltSection, 'items' | 'trees'> & { key: string; items: Item[]; trees?: Tree[]; part: Part; of?: Section };
+export type Kind = 'questions' | 'done' | 'changed' | 'new';
+export type Part = Omit<BuiltPart, 'sections'> & { sections: Section[]; turn?: Kind };
 export type Item = Built & { part: Part; section: Section };
 export type { Clip, Past, Pic };
 
@@ -22,7 +24,6 @@ for (const p of D.parts) for (const s of p.sections) {
 export const round = D.parts.find((p) => p.sections[0]!.refs) || null;
 if (round) round.sections[0]!.items = round.sections[0]!.refs!.map((id) => items.get(id)!);
 
-export const groups = [...new Set(D.parts.map((p) => p.group))];
 export const itemsOf = (p: Part): Item[] => p.sections.flatMap((s) => s.items);
 export const asks = (i: Item): boolean => !!(i.options || i.tick);
 export const waits = (p: Part): boolean => itemsOf(p).some(asks);
@@ -59,6 +60,10 @@ export function closeUp(l: { p: Pic }[]): { top: number; part: number } | null {
   const part = .72 * shape(first), ys = pins.map(([, y]) => y / 100), mid = (Math.min(...ys) + Math.max(...ys)) / 2, top = Math.max(0, Math.min(1 - part, mid - part / 2));
   return part < .85 && ys.every((y) => y >= top && y <= top + part) && Math.max(...ys) - Math.min(...ys) < part * .8 ? { top, part } : null;
 }
+/** The state from before, beside the one of now. */
+export const isBefore = (p?: Pic): boolean => !!p?.tag && !p.now;
+/** The picture a person has to judge: the one of now. */
+export const front = (i: Item): number => { const l = allPics(i), k = l.findIndex((p) => p.now && p.src), any = l.findIndex((p) => p.src && !isBefore(p)); return k >= 0 ? k : Math.max(0, any); };
 export const face = (i: Item): Pic | undefined => i.pics?.findLast((p) => p.now) || i.pics?.findLast((p) => p.src);
 type Placed = { p: Pic; n: number };
 /** The old and the new state of a picture belong together. The others follow. n: the place in the whole list. */
@@ -67,7 +72,25 @@ export function paired(list: Pic[]): { pairs: Placed[][]; rest: Placed[] } {
   list.forEach((p, n) => { if (p.pair === undefined) rest.push({ p, n }); else pairs.set(p.pair, [...(pairs.get(p.pair) || []), { p, n }]); });
   return { pairs: [...pairs.values()], rest };
 }
+/** The pictures of a question, sorted by answer: "A: at the start" belongs to A, "Now: at the start" to how it is. Then they can stand in the same place. */
+export type Side = { k: string; text: string; pics: Map<string, { p: Pic; n: number }> };
+export function sides(i: Item): { list: Side[]; where: string[]; used: Set<number> } | null {
+  const o = i.options; if (!o || Object.values(o).some((x) => x.video)) return null;
+  const list = [{ k: 'Now', text: '', pics: new Map() }, ...Object.entries(o).map(([k, x]) => ({ k, text: x.text, pics: new Map() }))] as Side[], used = new Set<number>(), of = (k: string) => list.find((s) => s.k === k)!, own = (i.pics || []).length;
+  allPics(i).forEach((p, n) => {
+    if (n >= own) { const s = of(p.label), first = [...list[0]!.pics.keys()][0] ?? ''; if (!s.pics.size) s.pics.set(list[0]!.pics.size === 1 ? first : '', { p, n }); return; }
+    const m = p.label.match(/^(?:(now|as it is now|today)|([A-Z]))\s*(?:[:.,)]\s*(.*))?$/i), s = m && (m[1] ? list[0] : list.find((x) => x.k === m[2])); if (!s || !p.src) return;
+    const where = (m![3] || '').trim(); if (s.pics.has(where)) return; s.pics.set(where, { p, n }); used.add(n);
+  });
+  const full = list.filter((s) => s.pics.size); if (full.filter((s) => s.k !== 'Now').length < 2) return null;
+  return { list: list.filter((s) => s.k !== 'Now' || s.pics.size), where: [...new Set(full.flatMap((s) => [...s.pics.keys()]))], used };
+}
 export const squeeze = (t: string, n = 150): string => { t = t.replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
+
+/** Is this column a text of the app? The first one often only says where the text stands: it has no language, or that of the next column. */
+export const isText = (s: Section, n: number): boolean => { const l = s.colLangs; return n > 0 ? !l || !!l[n] : s.cols!.length === 1 || !!(l?.[0] && l[0] !== l[1]); };
+/** Many pictures that want a yes are judged small and side by side. Whatever has more to it than a picture and a few words needs its card. */
+export const forTiles = (s: Section): boolean => !s.cols && !s.trees && !s.flow && (!s.refs || s.part.turn === 'new') && s.items.filter((i) => i.tick).length > 8 && s.items.every((i) => face(i)?.src && !(i.videos || i.sounds || i.options || i.html || i.links || i.colors || i.next));
 
 // ---- family trees
 export const parents = (id: string): string[] => [...new Set(items.get(id)!.from || [])];
@@ -94,3 +117,31 @@ for (const s of D.parts.flatMap((p) => p.sections)) if (s.layout === 'tree') {
     for (const id of t.all) treesWith.set(id, [...(treesWith.get(id) || []), t]);
   });
 }
+
+// ---- what waits for the person, by what there is to do. Each thing is in one of these, once
+const kindOf = (i: Item): Kind | '' => (i.options ? 'questions' : i.lost ? 'changed' : i.said ? 'done' : i.tick ? 'new' : '');
+const KINDS: [Kind, string, string][] = [['questions', 'Questions', 'Only you can decide these.'], ['done', 'Done for you', 'What you asked for in your last review.'],
+  ['changed', 'Changed again', 'You had approved these, and something is different now. Those that nobody has explained come first.'], ['new', 'New to look at', 'You have not said anything about these yet.']];
+const inOrder = [...(round ? round.sections[0]!.items : []), ...items.values()].filter((i, n, l) => l.indexOf(i) === n);
+export const turns: Part[] = KINDS.flatMap(([turn, name, say]): Part[] => {
+  const all = (turn === 'done' || turn === 'changed' ? inOrder : [...items.values()]).filter((i) => kindOf(i) === turn); if (!all.length) return [];
+  if (turn === 'changed') all.sort((a, b) => +!!a.lost!.why - +!!b.lost!.why);
+  const homes = [...new Set(all.map((i) => i.section))], only = homes.length === 1 ? homes[0]! : null, part = { id: 'turn-' + turn, name, say, group: 'Your turn', turn } as Part;
+  // a long list keeps the sections it comes from. New rows and trees do so too, because they are judged in their table or tree
+  const apart = turn === 'new' ? all.length > 12 || homes.some((s) => s.cols || s.trees) : turn === 'questions' && all.length > 12;
+  const make = (id: string, called: string, l: Item[], of?: Section): Section => {
+    const ids = new Set(l.map((i) => i.id)), rows = turn === 'new' && of?.cols ? { cols: of.cols, colLangs: of.colLangs } : {}, trees = turn === 'new' && of?.trees ? { trees: of.trees.filter((t) => t.all.some((k) => ids.has(k))), layout: 'tree' as const } : {};
+    return { id, name: called, key: part.id + '/' + id, part, items: l, refs: [...ids], ...(of?.intro ? { intro: of.intro } : {}), ...(l.every((i) => i.section.layout === 'grid') ? { layout: 'grid' as const } : {}), ...rows, ...trees, ...(of ? { of } : {}) };
+  };
+  part.sections = apart ? homes.map((s, n) => make('s' + (n + 1), s.part.sections.length > 1 ? `${s.part.name}, ${s.name}` : s.part.name, all.filter((i) => i.section === s), s)) : [make('all', name, all, only || undefined)];
+  return [part];
+});
+export const turnOf = new Map(turns.flatMap((p) => p.sections.flatMap((s) => s.items.map((i): [string, Section] => [i.id, s]))));
+/** A part of questions only has nothing to look up. Its things are found under Questions. */
+export const hidden = (p: Part): boolean => p === round || (turns.length > 0 && itemsOf(p).length > 0 && itemsOf(p).every((i) => i.options));
+/** Everything there is to look up, under its headings. */
+export const shelves: { name: string; parts: Part[] }[] = (() => {
+  const out: { name: string; parts: Part[] }[] = [], early: Part[] = [];
+  for (const p of D.parts) { if (hidden(p)) continue; if (turns.length && /^your turn$/i.test(p.group)) { early.push(p); continue; } const g = out.find((x) => x.name === p.group); if (g) g.parts.push(p); else out.push({ name: p.group, parts: [p] }); }
+  if (early.length) { if (out[0]) out[0].parts.unshift(...early); else out.push({ name: 'Everything here', parts: early }); } return out;
+})();

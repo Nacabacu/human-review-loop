@@ -1,37 +1,60 @@
 <script lang="ts">
-  // Everything the person said, ready to be sent or copied
-  import { answer, back, clear, copied, isCopied, isOpen, S, send, status } from './answers.svelte.ts';
-  import { D, items, live } from './model.ts';
-  import { next, open, talking, view } from './view.svelte.ts';
-  let field: HTMLTextAreaElement, sure: HTMLDialogElement, no: HTMLButtonElement, note = $state(''), sending = $state(false);
-  const a = $derived(answer()), waiting = $derived([...items.values()].some(isOpen)), direct = $derived(!!live && status.connected), sent = $derived(S.sent?.code === D.code ? S.sent : null);
+  // How much is left, Next, and one way to give the answers. All of them can be read before
+  import { tick } from 'svelte';
+  import { answer, back, canUndo, clear, copied, isCopied, isOpen, mine, pasted, S, send, set, status, takeAway } from './answers.svelte.ts';
+  import { asks, D, face, items, live } from './model.ts';
+  import Picture from './Picture.svelte';
+  import { next, open, skipped, talking, view, visit } from './view.svelte.ts';
+  let field: HTMLTextAreaElement, sheet: HTMLDialogElement, text: HTMLDetailsElement, sure: HTMLDialogElement, no: HTMLButtonElement, note = $state(''), sending = $state(false);
+  const all = [...items.values()].filter(asks), a = $derived(answer()), waiting = $derived(all.filter(isOpen)), n = $derived(waiting.length), direct = $derived(!!live && status.connected), sent = $derived(S.sent?.code === D.code ? S.sent : null), over = $derived(n > 0 && !view.step && waiting.every((i) => skipped.has(i.id)));
+  const many = (k: number) => `${k} answer${k === 1 ? '' : 's'}`, list = $derived(mine());
+  const main = $derived(over ? `That was all. You skipped ${n}` : n ? `${n} left` : all.length ? '✓ All done' : a.n ? many(a.n) : 'Comment on anything');
   const hint = $derived.by(() => {
     if (note) return note;
-    if (live && !direct) return 'The agent can\'t be reached. Your answers are safe in this browser: press Copy all and paste them into the chat.';
-    if (!status.kept) return 'This browser does not save answers. Copy before you close the page.';
-    if (a.n) return isCopied() ? 'Copied. Clear it once it is in the chat.' : a.n + (direct ? ' to send' : ' to copy');
-    if (sent) return sent.heard ? 'Sent. Your agent is working on it, and this page will change.' : 'Saved in the project. Now write to your agent: I sent my review.';
-    return live ? 'Nothing to send yet.' : 'Nothing to copy yet.';
+    if (live && !direct) return 'The agent can\'t be reached. Your answers are safe in this browser: press Copy and paste them into the chat.';
+    if (!status.kept) return `This browser does not save answers. ${direct ? 'Send' : 'Copy'} them before you close the page.`;
+    if (a.n) return isCopied() ? 'Copied. Paste it into the chat.' : '';
+    if (sent) return sent.pasted ? 'Given to your agent in the chat.' : sent.heard ? 'Sent. Your agent is working on it, and says here when the next round is ready.' : 'Saved in the project. Now write to your agent: I sent my review.';
+    return `Nothing to ${direct ? 'send' : 'copy'} yet`;
   });
+  $effect(() => { if (!a.n && sheet.open) sheet.close(); });
   const again = () => open(view.part, view.section, { stay: true });
   async function copy() {
-    field.focus(); field.select(); let done = false;
-    try { done = document.execCommand('copy'); } catch { /* the other way may work */ }
-    try { await navigator.clipboard.writeText(field.value); done = true; } catch { /* the text is selected */ }
+    let done = false; try { await navigator.clipboard.writeText(a.text); done = true; } catch { /* the old way needs a field that can be seen */ }
+    if (!done) { if (!sheet.open) sheet.showModal(); text.open = true; await tick(); field.focus(); field.select(); try { done = document.execCommand('copy'); } catch { /* the text is selected */ } }
     if (done) { note = ''; copied(); } else note = 'The text is selected. Copy it now.';
   }
-  async function give() { sending = true; if (await send()) { talking.clear(); again(); } sending = false; }
-  function empty(yes: boolean) { sure.close(); if (!yes) return; note = ''; clear(); talking.clear(); again(); }
+  async function give() { sending = true; if (await send()) { talking.clear(); sheet.close(); again(); } sending = false; }
+  function given() { note = ''; pasted(); talking.clear(); sheet.close(); again(); }
+  function empty(yes: boolean) { sure.close(); if (!yes) return; if (isCopied()) return given(); note = ''; clear(); talking.clear(); sheet.close(); again(); }
 </script>
-{#if status.newer}<div class="fresh" role="status"><span>The next round is ready.</span> <button type="button" onclick={() => location.reload()}>Show it</button></div>{/if}
-<div class="bar">
-  <p id="hint" role="status">{hint}</p>
-  <textarea id="answer" readonly aria-label="All your answers, ready to {direct ? 'send' : 'copy'}" hidden={!a.n} value={a.text} bind:this={field}></textarea>
-  <button id="next" type="button" hidden={!waiting} onclick={next}>Next open</button>
+{#snippet way(top: boolean)}
   <!-- one way at a time: Send while the agent can be reached, and Copy in every other case -->
-  {#if direct}<button id="send" type="button" hidden={!a.n} disabled={sending} onclick={give}>{sending ? 'Sending' : 'Send'}</button>
-  {:else}<button id="copy" type="button" hidden={!a.n} onclick={copy}>Copy all</button>{/if}
-  <button id="clear" type="button" hidden={!a.n} onclick={() => { sure.showModal(); no.focus(); }}>Clear</button>
-  <button id="back" type="button" hidden={!S.past.length || a.n > 0} onclick={() => { back(); again(); }}>Bring it back</button>
+  {#if direct}<button id={top ? 'send' : null} type="button" class="main" disabled={sending} onclick={give}>{sending ? 'Sending' : `Send ${a.n}`}</button>
+  {:else if isCopied()}<button id={top ? 'pasted' : null} type="button" class="main" onclick={given}>I pasted it</button>
+  {:else}<button id={top ? 'copy' : null} type="button" class="main" onclick={copy}>Copy {a.n}</button>{/if}
+{/snippet}
+{#if status.newer}<div class="fresh" role="status"><span>{status.newer > D.round ? `Round ${status.newer} is ready.` : 'There is a newer version of this page.'}{a.n ? ` Your ${many(a.n)} stay${a.n === 1 ? 's' : ''}.` : ''}</span> <button type="button" onclick={() => location.reload()}>Show it</button></div>{/if}
+<div class="bar">
+  {#if all.length}<div class="done" role="progressbar" aria-label="Answered" aria-valuemin="0" aria-valuemax={all.length} aria-valuenow={all.length - n}><i style:width="{(all.length - n) / all.length * 100}%"></i></div>{/if}
+  <div class="row">
+    <div class="how"><b id="left">{main}</b><span id="hint" role="status">{hint}</span>
+      {#if a.n}<button type="button" id="mine" onclick={() => sheet.showModal()}>See my {many(a.n)}</button>{/if}
+      {#if canUndo() && !a.n}<button type="button" id="back" onclick={() => { back(); again(); }}>{S.undo === 'pasted' ? 'Not pasted yet? Bring it back' : 'Bring it back'}</button>{/if}
+    </div>
+    {#if n}<button id="next" type="button" class={{ main: !a.n }} onclick={next}>{over ? 'Show them' : 'Next'}</button>{/if}
+    {#if a.n}{@render way(true)}{/if}
+  </div>
 </div>
-<dialog id="sure" aria-labelledby="sure-title" bind:this={sure}><h3 id="sure-title">Clear everything?</h3><p>{isCopied() ? '' : `You have not ${direct ? 'sent' : 'copied'} all of it yet. `}Your answers, ticks and comments are taken off the page. Bring it back returns them.</p><div><button type="button" value="" bind:this={no} onclick={() => empty(false)}>Keep it</button><button type="button" value="yes" onclick={() => empty(true)}>Clear</button></div></dialog>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<dialog id="sheet" aria-labelledby="sheet-title" bind:this={sheet} onclick={(e) => { if (e.target === sheet) sheet.close(); }}>
+  <header><h2 id="sheet-title">Your {many(a.n)}</h2><button type="button" onclick={() => sheet.close()}>Close</button></header>
+  {#each list as { i, t } (i.id)}{const p = $derived(face(i))}
+    <div class="mine">{#if p?.src}<Picture {p} alt="" />{:else}<i class="nopic">{i.options ? '?' : 'Aa'}</i>{/if}<div><b>{i.name}</b><p>{t}</p><button type="button" onclick={() => { sheet.close(); visit(i); }}>Go there</button><button type="button" onclick={() => { talking.delete(i.id); takeAway(i); }}>Take away</button></div></div>
+  {/each}
+  {#if (S.v.any || '').trim()}<div class="mine"><i class="nopic">Aa</i><div><b>Anything else</b><p>{S.v.any}</p><button type="button" onclick={() => { sheet.close(); open(null); document.getElementById('any')?.focus(); }}>Go there</button><button type="button" onclick={() => set('any')}>Take away</button></div></div>{/if}
+  {#if a.n}{@render way(false)}{/if}
+  <details bind:this={text}><summary>As text</summary><textarea id="answer" readonly aria-label="All your answers as text" value={a.text} bind:this={field}></textarea>{#if direct}<button type="button" onclick={copy}>Copy as text</button>{/if}</details>
+  <button id="clear" type="button" onclick={() => { sure.showModal(); no.focus(); }}>Take all away</button>
+</dialog>
+<dialog id="sure" aria-labelledby="sure-title" bind:this={sure}><h3 id="sure-title">Take all your answers away?</h3><p>{isCopied() ? 'You copied them, so they count as given, and their ticks stay.' : `You have not ${direct ? 'sent' : 'copied'} them yet.`} Bring it back returns them.</p><div><button type="button" value="" bind:this={no} onclick={() => empty(false)}>Keep them</button><button type="button" value="yes" onclick={() => empty(true)}>Take away</button></div></dialog>

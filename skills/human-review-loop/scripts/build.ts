@@ -29,7 +29,7 @@ export async function build(file: string, { out, check = false }: { out?: string
   const theme = c.theme(); if (!parts.length) errors.push('there is nothing to show');
   c.ledger(!errors.length && !check);
   try {
-    const now: Answered = errors.length ? { round: 1, news: '', marks: {} } : await putOnPage(parts, media, base, warnings);
+    const now: Answered = errors.length ? { round: 1, news: '', unchecked: '', marks: {} } : await putOnPage(parts, media, base, warnings);
     const codes = errors.length ? { past: [], lost: [], other: [] } : explain(parts, c.past, media, base), odd = codes.other, few = (l: string[]) => l.slice(0, 8).join('; ') + (l.length > 8 ? ` and ${l.length - 8} more` : ''), gaps = errors.length ? '' : inShort(content, base); if (gaps) warnings.push(gaps); if (c.still.length) warnings.push(`about something that moves, and without a film: ${c.still.slice(0, 12).join(', ')}${c.still.length > 12 ? ` and ${c.still.length - 12} more` : ''}. A person can't judge that from a picture. Film it before and after ("videos"), or say why not: {"label": "Before", "src": null, "why": "…"}`); if (odd.length) warnings.push(`codes in texts that are not on this page: ${few(odd)}. If one means a question or a thing from somewhere else, say in "past" what it was`);
     if (codes.lost.length) errors.push(`nobody can know what these codes are, and the page has no such thing: ${few(codes.lost)}. Say it in words, or say in "past" what each was: {"id": "…", "name": "the question", "answer": "what was chosen", "later": "what changed it"}. Is it no code at all, such as a paper size: {"id": "…", "plain": true}`);
     for (const w of warnings) console.log('look at:', w);
@@ -46,7 +46,7 @@ export async function build(file: string, { out, check = false }: { out?: string
     const title = content.title || content.project + ': review', data: PageData = {
       project: content.project, id: content.id || content.project.toLowerCase().replace(/[^\p{L}\p{N}_]+/gu, '-').replace(/^-+|-+$/g, ''), title, lang2: content.lang2 || '',
       intro: content.intro || '',
-      made: moment(), parts, round: now.round, news: now.news, code, ...(content.leftOut?.length ? { leftOut: content.leftOut.map((l: { what: string; why: string }) => [l.what, l.why]) } : {}), ...(codes.past.length ? { past: codes.past } : {}) };
+      made: moment(), parts, round: now.round, news: now.news, code, ...(now.unchecked ? { unchecked: now.unchecked } : {}), ...(content.leftOut?.length ? { leftOut: content.leftOut.map((l: { what: string; why: string }) => [l.what, l.why]) } : {}), ...(codes.past.length ? { past: codes.past } : {}) };
     const safe = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c'), asset = (f: string) => readFileSync(join(ASSETS, f), 'utf8');
     const fill: Record<string, string> = { LANG: escape(content.lang || 'en'), TITLE: escape(title), CSS: asset('page.css').replace(/%%(\w+)%%/g, (_, k) => theme[k]!), DATA: safe(data), MEDIA: safe(media.out), JS: asset('page.js') };
     writeSafely(page, asset('page.html').replace(/%%(LANG|TITLE|CSS|DATA|MEDIA|JS)%%/g, (_, k) => fill[k]!)); remember(base, code, now.marks);

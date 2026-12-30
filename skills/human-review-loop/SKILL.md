@@ -52,11 +52,11 @@ Then read the guide that fits. Take from it what this project has, and leave out
 
 ### 2. Plan the parts
 
-A page has three groups in its menu. This order matters, because it separates what waits for the person from what is only there to look up. Take the parts this project has:
+Plan three groups. This order matters, because it separates what waits for the person from what is only there to look up. Take the parts this project has:
 
 | Group | Parts |
 |---|---|
-| **Your turn** | *Decide*: questions with options. Then things to tick, named after what they are: *What I changed* for your own work, *Old and new* when the user made the changes, *What I filled in* for things you assumed because nobody had said. Only this group counts as open |
+| **Your turn** | *Decide*: questions with options. Then things to tick, named after what they are: *What I changed* for your own work, *Old and new* when the user made the changes, *What I filled in* for things you assumed because nobody had said. Only this group counts as open. The page sorts it by what the person has to do: questions, done for you, changed again, new to look at |
 | **The game as it is now** (or the app, the site) | *Guide*: how each part works, with a picture. *Screens*: every one. *Look*: the current design, with its `colors`, type, buttons and their states. *Assets*: every picture, icon and drawing, in sections by kind, and where each is used. *Words*, *Sound*, *Numbers*, *Flows* |
 | **Behind the game** | *Plans*: where we are, what is next, what is missing. *Decisions*: what was decided, when and why. *Documents*: design, research, writing style |
 
@@ -139,7 +139,7 @@ It prints an address that only this computer can open, waits until the person pr
 
 - **Your tool wakes you when a command ends** (Claude Code: run it in the background): start it, give the address, end your turn. When it ends, go on with [When the answer comes back](#when-the-answer-comes-back). The round is saved already.
 - **It does not** (Codex and most others): either wait in the foreground, with `--minutes 9` if your commands have a time limit, and run it again when nothing was sent, or end your turn and ask the person to write "sent" here. Then run it once more: it finds what was sent.
-- Leave the server running between rounds. The open page shows the next round by itself after you build. What the person has written and not sent yet is kept in the project.
+- Leave the server running between rounds. After you build, the open page says that the next round is ready, and changes when the person presses **Show it** or comes back to it. It never changes while they look. What the person has written and not sent yet is kept in the project.
 
 **As a file**, only when they are somewhere else, or you can't start a server. The page is the same: give the link to `review/human-review.html`. They choose and comment, press **Copy all**, paste the text here, and press **Clear**. Answers are kept in the browser they were written in.
 
@@ -151,7 +151,7 @@ A page that shows last week's product makes the person review things that are go
 
 1. **Add the change** under *What I changed*, with a new number, a tick and one plain line. A change that was asked for on the page needs no such entry: say it with `--did`.
 2. **Bring the rest along**: new screenshots of what you touched, the guide, numbers, plans, decisions and documents that no longer fit.
-3. **Build and check.** The builder also says which new pictures, sounds and documents are not on the page yet. Answers the person has not sent yet stay. A page that was opened with `serve.ts` changes by itself. Otherwise ask them to reload it.
+3. **Build and check.** The builder also says which new pictures, sounds and documents are not on the page yet. Answers the person has not sent yet stay. A page that was opened with `serve.ts` offers the new one by itself. Otherwise ask them to reload it.
 
 Do this once when a piece of work is finished, not after each edit.
 
