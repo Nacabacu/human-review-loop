@@ -2,7 +2,7 @@
 // ONLY=loop makes only the animation. KEEP=<folder> also saves its frames there, and a film of it for places that don't take a GIF.
 // The pages are shown the way a person gets them, by serve.ts and with Send, each from a folder of its own.
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { chrome, nap } from '../skills/human-review-loop/scripts/chrome.ts';
 import { loop } from './loop.ts';
 const here = (p: string) => new URL(p, import.meta.url).pathname, tmp = mkdtempSync(join(tmpdir(), 'pictures-')), b = await chrome();
