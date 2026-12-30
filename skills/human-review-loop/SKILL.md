@@ -137,8 +137,9 @@ node SKILL/scripts/serve.ts review/content.json --open
 
 It prints an address that only this computer can open, waits until the person presses **Send**, saves the answer as the next round, prints it, and ends. Give the person that address, whole: with it the page has **Send**. Without the part after `?` it still opens, and has **Copy all** instead.
 
-- **Your tool wakes you when a command ends** (Claude Code: run it in the background): start it, give the address, end your turn. When it ends, go on with [When the answer comes back](#when-the-answer-comes-back). The round is saved already.
+- **Your tool wakes you when a command ends** (Claude Code: run it in the background): start it, give the address, end your turn. When it ends, **start it again in the background at once, before you work on the answer.** People press Send more than once, and go on with the page while you work: when nothing waits, what they send is saved but nobody tells you. Then go on with [When the answer comes back](#when-the-answer-comes-back). The round is saved already.
 - **It does not** (Codex and most others): either wait in the foreground, with `--minutes 9` if your commands have a time limit, and run it again when nothing was sent, or end your turn and ask the person to write "sent" here. Then run it once more: it finds what was sent.
+- **"NOT READ YET"** at the end of `build.ts`, `check.ts` or `answer.ts` means that the person sent something while nothing was waiting. Run `serve.ts` once: it saves and prints all of it. Do that before you go on.
 - Leave the server running between rounds. After you build, the open page says that the next round is ready, and changes when the person presses **Show it** or comes back to it. It never changes while they look. What the person has written and not sent yet is kept in the project.
 
 **As a file**, only when they are somewhere else, or you can't start a server. The page is the same: give the link to `review/human-review.html`. They choose and comment, press **Copy all**, paste the text here, and press **Clear**. Answers are kept in the browser they were written in.
@@ -192,6 +193,8 @@ Not answered yet, so not a yes: C-beetle
 
 It can also have "Anything else:" (about the whole project), "About things that are no longer on the page:", and "Written before the last change, so maybe done already:", where you look first whether it still applies.
 
+**Came it through Send? Start `serve.ts` again first**, so that the next Send reaches you while you work. If it ends in the middle of your work, read what came: it may change what you are doing. Add it to your list, start the command again, and go on.
+
 **Before you change anything**, save a pasted text exactly as it is, and let the script keep it (after Send this is done):
 
 ```bash
@@ -227,4 +230,4 @@ node SKILL/scripts/answer.ts review/content.json --did C-frog "Its eyes are furt
 - Build. For each "the person approved this, and it has changed": if you did not mean to, put it back. If you did, say why with `--also ID "why"`. **Never build again with a new `print` or a new id to make such a line go away.**
 - Check, look.
 
-**Report by id** what is done, what is not and why, what else changed that was approved, and what you did not test. Then hand the page over again: run `serve.ts` once more for the next Send, or give the link and ask the user to press **Clear** if they have not yet. In a new chat, `answer.ts review/content.json` without anything else says what is still open.
+**Report by id** what is done, what is not and why, what else changed that was approved, and what you did not test. Then hand the page over again: see that `serve.ts` is waiting for the next Send, or give the link and ask the user to press **Clear** if they have not yet. In a new chat, `answer.ts review/content.json` without anything else says what is still open.

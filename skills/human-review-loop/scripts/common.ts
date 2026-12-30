@@ -1,7 +1,7 @@
 // Small helpers that every script uses.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 /** Ends the program with a message for the person or agent who started it. */
 export class Stop extends Error {}
@@ -42,6 +42,13 @@ export const day = (iso: string): string => { const [, m, d] = iso.split('-').ma
 export const moment = (d = new Date()): string => `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${two(d.getHours())}:${two(d.getMinutes())}`;
 
 export const escape = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+
+/** What the person sent and nobody has read: the files in review/.live/, the oldest first. base: the folder of the page. */
+export const unread = (base: string): string[] => { const live = join(base, '.live'); return existsSync(live) ? readdirSync(live).filter((f) => /^answer-\d+\.txt$/.test(f)).sort() : []; };
+/** Says so at the end of every command that an agent runs while it works: the person may press Send when nothing waits for it. */
+export function sayUnread(base: string): void {
+  const n = unread(base).length; if (n) console.log(`NOT READ YET: the person pressed Send ${n === 1 ? 'once more' : `${n} more times`} while nothing was waiting. Get it now, before you go on: node ${join(import.meta.dirname, 'serve.ts')} ${join(base, 'content.json')}`);
+}
 
 /** Runs the main function of a script when it was started directly, and turns a Stop into a plain message. */
 export function start(main: () => void | Promise<void>): void {

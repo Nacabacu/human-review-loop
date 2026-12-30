@@ -3,8 +3,9 @@
 //   node check.ts review/human-review.html [folder for pictures]     the pictures show every part from top to bottom
 // Nothing you answered yourself is touched: it runs in an empty browser.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { chrome, nap } from './chrome.ts';
+import { sayUnread } from './common.ts';
 
 const [page = '', dir] = process.argv.slice(2); if (!page) { console.error('node check.ts <human-review.html> [folder]'); process.exit(2); }
 let bad = 0; const ok = (what: string, good: boolean, more = '') => { if (!good) bad++; console.log(good ? 'ok  ' : 'FAIL', what, more); };
@@ -52,4 +53,4 @@ try {
   await js(`(() => { const f = document.getElementById('find'); f.value = 'zzqqxx'; f.dispatchEvent(new Event('input', { bubbles: true })); review.flush(); })()`); ok('search says when it finds nothing', await js(`document.getElementById('found').textContent.trim() === 'Nothing found'`));
   ok('no errors on the page', !b.errors.length, b.errors.slice(0, 3).join(' | ')); if (process.env.SHOW) console.log('\n' + before);
 } catch (e) { bad++; console.log('FAIL', (e as Error).message); } finally { await b.close(); }
-console.log(bad ? bad + ' FAILED' : 'all good'); process.exit(bad ? 1 : 0);
+console.log(bad ? bad + ' FAILED' : 'all good'); sayUnread(dirname(resolve(page))); process.exit(bad ? 1 : 0);

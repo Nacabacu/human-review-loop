@@ -4,18 +4,18 @@
 //   node serve.ts review/content.json --open       also opens the page in the person's browser
 //   node serve.ts review/content.json --minutes 9  waits no longer than that. Run it again to go on waiting
 //   node serve.ts review/content.json --stop       ends the server, and every command that waits for it. It also ends by itself after 12 hours without anybody
-// Start it in the background if your tool wakes you when a command ends. Build the page first, and leave the server alone between rounds:
+// Start it in the background if your tool wakes you when a command ends, and again as soon as it has ended: people press Send more than once. Build the page first, and leave the server alone between rounds:
 // an open page shows the next round by itself after build.ts. What the person writes is kept in review/.live/ while they write.
 // Only this computer can reach the page. With the key in the address it has Send. Without it, it is the same page with Copy, and it sees no draft. Nothing is sent anywhere else.
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { take } from './answer.ts';
 import { nap } from './chrome.ts';
-import { start, Stop } from './common.ts';
+import { start, Stop, unread } from './common.ts';
 
 type Running = { port: number; key: string; pid: number };
 const HOST = '127.0.0.1', IDLE = 12 * 3600e3;
@@ -64,7 +64,7 @@ async function serve(content: string, port: number): Promise<void> {
         r.setHeader('content-security-policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"); return say(200, pageOf(at, known), 'text/html');
       }
       if (what === 'GET /-/events') { r.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }).write(': hello\n\n'); pages.add(r); r.on('close', () => pages.delete(r)); return; }
-      if (what === 'GET /-/wait') { r.writeHead(200, { 'cache-control': 'no-store' }).write(' '); waiting.add(r); r.on('close', () => waiting.delete(r)); if (unread(at).length) r.end('sent'); return; }
+      if (what === 'GET /-/wait') { r.writeHead(200, { 'cache-control': 'no-store' }).write(' '); waiting.add(r); r.on('close', () => waiting.delete(r)); if (unread(at.base).length) r.end('sent'); return; }
       if (what === 'POST /-/draft') { const text = await body(q, 5e6); JSON.parse(text); writeFileSync(at.draft + '.new', text); renameSync(at.draft + '.new', at.draft); return say(200, '{}', 'application/json'); }
       if (what === 'POST /-/send') {
         const text = await body(q, 2e6); if (!text.trim()) return say(400); const heard = waiting.size > 0, to = join(at.live, `answer-${Date.now()}.txt`); writeFileSync(to + '.new', text); renameSync(to + '.new', to);
@@ -87,7 +87,6 @@ async function serve(content: string, port: number): Promise<void> {
 }
 
 // ---- the command
-const unread = (at: Places) => (existsSync(at.live) ? readdirSync(at.live).filter((f) => /^answer-\d+\.txt$/.test(f)).sort() : []);
 const ask = (s: Running, path: string, method = 'GET') => fetch(`http://${HOST}:${s.port}/-/${path}`, { method, headers: { 'x-key': s.key } });
 async function running(at: Places): Promise<Running | null> {
   try { const s: Running = JSON.parse(readFileSync(at.running, 'utf8')); return (await ask(s, 'ping', 'HEAD')).status === 404 ? s : null; } catch { return null; }
@@ -112,12 +111,13 @@ if (import.meta.main) start(async () => {
   if (!existsSync(at.page)) throw new Stop(`There is no page yet. First: node build.ts ${content}`);
   const until = v.minutes ? Date.now() + Number(v.minutes) * 60e3 : Infinity; let s = await begin(content, at, v.port ? Number(v.port) : undefined);
   const link = `http://${HOST}:${s.port}/?key=${s.key}`; console.log(`${link}\nGive this address to the person. Waiting for Send ...`); if (v.open) show(link);
-  while (!unread(at).length) {
+  while (!unread(at.base).length) {
     const left = until - Date.now(); if (left <= 0) { console.log('Nothing was sent yet. The page stays open. Run this again to go on waiting'); process.exit(0); }
     let word = ''; try { const r = await fetch(`http://${HOST}:${s.port}/-/wait`, { headers: { 'x-key': s.key }, ...(left < Infinity ? { signal: AbortSignal.timeout(left) } : {}) }); word = (await r.text()).trim(); } catch { /* time is up, or the server ended */ }
     if (word === 'stopped' || !existsSync(at.base)) { console.log('The server was stopped, so nothing waits for Send any more'); process.exit(0); }
-    if (!unread(at).length && until > Date.now()) { await nap(300); if (!(await running(at))) { s = await begin(content, at, s.port); console.log(`The server was started again: http://${HOST}:${s.port}/?key=${s.key}`); } }
+    if (!unread(at.base).length && until > Date.now()) { await nap(300); if (!(await running(at))) { s = await begin(content, at, s.port); console.log(`The server was started again: http://${HOST}:${s.port}/?key=${s.key}`); } }
   }
-  for (const f of unread(at)) { const file = join(at.live, f), text = readFileSync(file, 'utf8'); console.log(`\nThe person has sent this:\n\n${text}`); await take(content, text); rmSync(file); } // it stays when saving fails
+  for (let f; (f = unread(at.base)[0]);) { const file = join(at.live, f), text = readFileSync(file, 'utf8'); console.log(`\nThe person has sent this:\n\n${text}`); await take(content, text); rmSync(file); } // it stays when saving fails
+  console.log('\nNothing waits for Send now, and the person can go on with the page. If your tool wakes you when a command ends, start this command again in the background NOW, before you work on the answer');
   process.exit(0);
 });
