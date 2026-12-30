@@ -10,7 +10,8 @@
   import Screen from './Screen.svelte';
   import { talking, view } from './view.svelte.ts';
   import Words from './Words.svelte';
-  let { s, list }: { s: Section; list: Item[] } = $props();
+  // all: also what is not shown yet, because the list grows while somebody scrolls
+  let { s, list, all }: { s: Section; list: Item[]; all: Item[] } = $props();
   const cols = s.cols!, home = s.of || s, decided = s.id === 'from-reviews', texts = !!s.colLangs || home.items.some((i) => i.at); // a table of texts: they can be corrected, and on a phone their rows are short
   const wide = !texts && !decided && matchMedia('(max-width:860px)').matches && cols.length > 3, last = Math.max(0, cols.length - 1), saying = (i: Item) => talking.has(i.id) || !!said(i) || !!topics(i).length || !!reasons(i).length;
   // a heading with a picture begins a stretch of its own: the picture stands beside its texts, and stays in view while they are read
@@ -20,7 +21,7 @@
   const framed = (i: Item) => i.pics?.findIndex((p) => p.src && (!p.tag || p.now)) ?? -1, beside = $derived(parts.some(({ h, rows }) => rows.some((i) => i.at) || (!wide && h?.pics?.some((p) => p.src && shape(p) < .8))));
   // the numbers count all texts of a picture, also while only some are shown
   const no = new Map<string, number>(); let n = 0, on = false, h: Item | undefined; for (const i of home.items) { if (i.head || i.pics) { n = 0; h = i; on = framed(i) >= 0; } if (h) top.set(i.id, h); if (on && i.at) no.set(i.id, ++n); }
-  const onScreens = $derived(list.filter((i) => no.has(i.id)));
+  const onScreens = $derived(all.filter((i) => no.has(i.id)));
   const cell = (i: Item, c: unknown) => (no.has(i.id) ? String(c).replace(new RegExp(`^${no.get(i.id)}\\.\\s+`), '') : c);
   let fixing = $state(''), out = $state('');
 </script>
@@ -37,7 +38,7 @@
 {/snippet}
 {#if beside}
   {#each parts as part (part.rows[0]!.id)}
-    {const h = part.h}{const n = h ? framed(h) : -1}{const p = h?.pics?.[n]}{const texts = part.rows.filter((x) => no.has(x.id)).map((x) => ({ i: x, no: no.get(x.id)! }))}{const others = part.rows.filter((x) => !no.has(x.id))}
+    {const h = $derived(part.h)}{const n = $derived(h ? framed(h) : -1)}{const p = $derived(h?.pics?.[n])}{const texts = $derived(part.rows.filter((x) => no.has(x.id)).map((x) => ({ i: x, no: no.get(x.id)! })))}{const others = $derived(part.rows.filter((x) => !no.has(x.id)))}
     {#if h && p && texts.length}
       <section class="onscreen" aria-label={h.head}>
         {#if h.head?.trim()}<h3>{h.head}</h3>{/if}

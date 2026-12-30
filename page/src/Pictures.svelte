@@ -18,7 +18,7 @@
 {#snippet one(p: Pic, n: number, part?: { top: number; part: number } | null)}{const own = $derived(mine(p, n))}<button type="button" class={{ now: p.now }} aria-label="Show {i.name} large{p.label ? ', ' + p.label : ''}" onclick={() => large(i, first + n)}>{#if p.tag}<span class="tag">{p.tag}</span>{/if}{#if p.src && (part || p.pins || own.length)}<Spotted {p} alt={i.name + (p.label ? ', ' + p.label : '')} {...part} mine={own} />{:else}<Picture {p} alt={i.name + (p.label ? ', ' + p.label : '')} />{/if}{p.tag ? (p.src ? '' : 'No picture') : caption(p)}</button>{/snippet}
 {#if pairs.length}
   <div class="pairs">
-    {#each pairs as l}{const part = closeUp(l)}<section class={['pair', { tall: tall(l) && !part, alone: l.length === 1, wide: wide(l) }]} aria-label={l[0]!.p.pair || i.name}>{#if l[0]!.p.pair}<h4>{l[0]!.p.pair}</h4>{/if}<div>{#each l as { p, n }}{@render one(p, n, part)}{/each}</div>{#if part}<p class="part">The part you pointed at. Click a picture to see all of it.</p>{/if}</section>{/each}
+    {#each pairs as l}{const part = $derived(closeUp(l))}<section class={['pair', { tall: tall(l) && !part, alone: l.length === 1, wide: wide(l) }]} aria-label={l[0]!.p.pair || i.name}>{#if l[0]!.p.pair}<h4>{l[0]!.p.pair}</h4>{/if}<div>{#each l as { p, n }}{@render one(p, n, part)}{/each}</div>{#if part}<p class="part">The part you pointed at. Click a picture to see all of it.</p>{/if}</section>{/each}
   </div>
 {/if}
 {#if rest.length}
