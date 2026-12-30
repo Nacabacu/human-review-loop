@@ -1,0 +1,27 @@
+name: Something doesn't work
+description: In your agent, on your system, or on the page
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Paste the message if there is one. Leave out anything private from your project.
+    validations: { required: true }
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      placeholder: Codex, Cursor, Gemini CLI, Claude Code ... and its version
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Windows 11, Node 24.2, Chrome 140
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it go wrong?
+      options: [Installing, The agent does not use the skill, Setting up a project, Pictures or films, Building or checking the page, The page itself, Send or Copy all, The next round, Something else]
+    validations: { required: true }

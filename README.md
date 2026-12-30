@@ -176,6 +176,8 @@ Everything is TypeScript. Node runs the scripts as they are. The page is made wi
 
 `npm test` runs all tests in a few minutes. So far they have run on macOS only. The skill was made with Claude Code. Installing was also tried for Codex, Cursor, Gemini CLI, GitHub Copilot and OpenCode, but the skill has not been used in them yet. If something doesn't work in yours, please open an issue.
 
+Changes come as pull requests. [`AGENTS.md`](AGENTS.md) says how, for people and for agents.
+
 ## License
 
 [MIT](LICENSE)
