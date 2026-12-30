@@ -6,15 +6,15 @@
   import Picture from './Picture.svelte';
   import { next, open, skipped, talking, view, visit } from './view.svelte.ts';
   let field: HTMLTextAreaElement, sheet: HTMLDialogElement, text: HTMLDetailsElement, sure: HTMLDialogElement, no: HTMLButtonElement, note = $state(''), sending = $state(false);
-  const all = [...items.values()].filter(asks), a = $derived(answer()), waiting = $derived(all.filter(isOpen)), n = $derived(waiting.length), direct = $derived(!!live && status.connected), sent = $derived(S.sent?.code === D.code ? S.sent : null), over = $derived(n > 0 && !view.step && waiting.every((i) => skipped.has(i.id)));
+  const all = [...items.values()].filter(asks), a = $derived(answer()), waiting = $derived(all.filter(isOpen)), n = $derived(waiting.length), direct = $derived(!!live && status.connected), sent = $derived(S.sent?.code === D.code ? S.sent : null), unheard = $derived(!!sent && !sent.pasted && !sent.heard), over = $derived(n > 0 && !view.step && waiting.every((i) => skipped.has(i.id)));
   const many = (k: number) => `${k} answer${k === 1 ? '' : 's'}`, list = $derived(mine());
   const main = $derived(over ? `That was all. You skipped ${n}` : n ? `${n} left` : all.length ? '✓ All done' : a.n ? many(a.n) : 'Comment on anything');
   const hint = $derived.by(() => {
     if (note) return note;
     if (live && !direct) return 'The agent can\'t be reached. Your answers are safe in this browser: press Copy and paste them into the chat.';
     if (!status.kept) return `This browser does not save answers. ${direct ? 'Send' : 'Copy'} them before you close the page.`;
-    if (a.n) return isCopied() ? 'Copied. Paste it into the chat.' : '';
-    if (sent) return sent.pasted ? 'Given to your agent in the chat.' : sent.heard ? 'Sent. Your agent is working on it, and says here when the next round is ready.' : 'Saved in the project. Now write to your agent: I sent my review.';
+    if (a.n) return isCopied() ? 'Copied. Paste it into the chat.' : unheard ? 'What you sent before is saved. Your agent is busy and reads it at its next step.' : '';
+    if (sent) return sent.pasted ? 'Given to your agent in the chat.' : sent.heard ? 'Sent. Your agent is working on it, and says here when the next round is ready.' : 'Saved in the project. Your agent is busy or not there. It reads this at its next step. To be sure, write to it: I sent my review.';
     return `Nothing to ${direct ? 'send' : 'copy'} yet`;
   });
   $effect(() => { if (!a.n && sheet.open) sheet.close(); });

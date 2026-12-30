@@ -11,7 +11,7 @@
 // Only the person closes a thing, by "Looks good" in the next text. There is no command for it.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { load, readContent, readText, save, start, Stop, today } from './common.ts';
+import { load, readContent, readText, save, start, Stop, today, sayUnread } from './common.ts';
 import { Content, ID } from './content.ts';
 import { itemsOf, keep, mark, openAsks, readRounds } from './rounds.ts';
 import type { Approved, Ask, Round } from './types.ts';
@@ -133,4 +133,4 @@ export async function main(args: string[]): Promise<void> {
   status(base);
 }
 
-if (import.meta.main) start(() => main(process.argv.slice(2)));
+if (import.meta.main) start(async () => { const args = process.argv.slice(2); await main(args); if (args[0] && !args[0].startsWith('-')) sayUnread(dirname(resolve(args[0]))); });

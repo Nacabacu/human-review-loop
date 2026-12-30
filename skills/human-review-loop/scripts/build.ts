@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { escape, moment, readContent, sha, start, Stop, writeSafely } from './common.ts';
+import { escape, moment, readContent, sha, start, Stop, writeSafely, sayUnread } from './common.ts';
 import { Content } from './content.ts';
 import { itemsOf, putOnPage, remember, explain, type Answered } from './rounds.ts';
 import { inShort } from './missing.ts';
@@ -62,5 +62,5 @@ export async function build(file: string, { out, check = false }: { out?: string
 if (import.meta.main) start(async () => {
   const { values: v, positionals: [file] } = parseArgs({ allowPositionals: true, options: { out: { type: 'string', short: 'o' }, check: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
   if (v.help || !file) { console.log(HELP); if (!file && !v.help) process.exitCode = 2; return; }
-  await build(file, { ...(v.out ? { out: v.out } : {}), check: !!v.check });
+  await build(file, { ...(v.out ? { out: v.out } : {}), check: !!v.check }); sayUnread(dirname(resolve(file)));
 });

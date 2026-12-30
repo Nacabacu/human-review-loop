@@ -60,7 +60,7 @@ Your last comment comes back first: what you said, what was done, and the old pi
 
 ![A level of a game before and now. A ring marks the crab that the comment was about. Below are the picture to tap, and buttons such as "Not fixed" and "Too small".](docs/again.png)
 
-Claude Code goes on as soon as you press Send. Some other agents have to be told "I sent it".
+Claude Code goes on as soon as you press Send. Some other agents have to be told "I sent it". You can press Send as often as you like, also while your agent works: nothing is lost, and it reads it at its next step.
 
 **On another computer, or no server?** The page is also one file that works on its own. Open it anywhere, press **Copy all**, and paste the text into the chat.
 
