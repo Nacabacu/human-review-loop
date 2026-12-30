@@ -12,11 +12,12 @@
 | `title`, `intro` | Default: "<project>: review" and one line on how the page works |
 | `lang`, `lang2` | Language codes of the page and of the second language (`name2`, `text2`), such as `en` and `th` |
 | `theme` | `{"accent": "#1f5a3d", "mode": "light" or "dark", "font": "path.woff2"}`. Take the color from the project, or choose one that suits it. Without `mode` the page follows the system. The font is for headings only; a list of fonts works too, such as one for each script |
+| `leftOut` | What is not on the page, and why: `[{"what": "The old sketches", "why": "Replaced in May", "files": ["art/old"]}]`. The start page shows it under "Not on this page". See [What is missing](#what-is-missing) |
 | `maxSide`, `quality` | Longest side of a picture in pixels (1600) and its quality (60). Lower them when the page is over 25 MB |
 
 ## Part and section
 
-A part is one entry in the menu: `id`, `name`, `group` (heading in the menu), `say` (one line about it), and either `items` or `sections`. Sections are tabs inside a part, each with `id`, `name`, `intro` and `items`. Use them for more than about 40 things.
+A part is one entry in the menu: `id`, `name`, `group` (heading in the menu), `say` (one line about it), and either `items` or `sections`. Sections are tabs inside a part, each with `id`, `name`, `intro` and `items`. Use them for more than about 40 things. A part can also have `holds`: see [What is missing](#what-is-missing).
 
 These work on a section, or on a part without sections:
 
@@ -24,7 +25,8 @@ These work on a section, or on a part without sections:
 |---|---|
 | `layout` | `"grid"` for many small things with pictures, `"tree"` for generations. See below. Default: a list |
 | `cols` | Makes a table: `["Key", "English", "ไทย"]`. Each item then has `cells`. `colLangs` gives each column's language |
-| `flow` | `true` makes a map of the items. See below |
+| `flow` | `true` makes a map of the items. With `file` it makes a map of every flow chart in that document. See [Flow](#flow) |
+| `seen` | In a table of texts: what can be read on each picture, `"shots/words.json"` or a list of such files. Every text then stands beside a picture of its screen, by itself. See [Texts](#texts) |
 | `maxSide` | The same as for the page, for this section only. 400 is enough for cards and icons |
 | `file` | A Markdown file. Each `## ` chapter becomes an item that can be commented on |
 
@@ -38,17 +40,32 @@ Every item gets a Comment button. Only `id` and `name` are required (in a table:
 | `name`, `name2` | Title, and the title in the second language |
 | `text`, `text2`, `md` | One line; the same in the second language; or Markdown |
 | `pics` | `[{"label": "Before", "src": "a.png"}, …]`. `"src": null` shows black. `"pixel": true` keeps pixel art sharp. `"back": "#efe6d2"` is the color behind a transparent picture. Click for large, click again to point at a spot |
-| `videos`, `sounds` | `[{"label": "Play", "src": "hop.wav"}]`. `"loop": true` for music. A film of 3 to 15 seconds is enough for one action (`films` in `scripts/shots.ts` and `scripts/phone.ts` makes them) |
+| `videos`, `sounds` | `[{"label": "Play", "src": "hop.wav"}]`. `"loop": true` for music. A film of 3 to 15 seconds is enough for one action (`films` in `scripts/shots.ts` and `scripts/phone.ts` makes them). Two films labeled "Before" and "After" stand side by side, with one button that plays both. With more than two, give those that belong together the same `"pair": "The card turns"`. No film? `"src": null` with `why` |
 | `facts` | `[["Cost", 3], ["Health", 5]]` |
 | `colors` | A palette: `[["Sea", "#2b7fa3"], ["Sand", "#ffe27a"]]`. Read it from the theme file, do not pick it from a screenshot |
 | `links` | `[{"label": "Open the page", "href": "http://localhost:3000/cart"}]`. A path to a file works too, as long as the page stays where it is |
 | `tick` | `true` adds "Looks good" and counts the item as open until it is ticked or commented on |
-| `options`, `advice`, `why` | A question. `{"A": "text"}` or `{"A": {"text": "…", "pic": "a.png"}}`, your choice, and the reason. Where several questions are open, one press takes your advice for all of them |
+| `options`, `advice`, `why` | A question. `{"A": "text"}` or `{"A": {"text": "…", "pic": "a.png"}}`, your choice, and the reason. Where several questions are open, one press takes your advice for all of them An option can have a `video` in the same way, for things that move |
 | `about` | What a comment can be about: `["Picture", "Name", "Numbers"]` |
 | `tag`, `tags` | A small note at the right; words to filter by |
+| `at` | In a table: where this text stands on the picture above, in percent: `[left, top, width, height]`. The page draws a frame there with a number, and lights it up together with the text. See [Texts](#texts) |
 | `head` | In a table: a heading above this row. `pics` of a row stand below it: the screen where these words are, for example |
 | `from` | What this thing comes from: one id or a list. The parents may be in any part of the page. See Tree |
 | `print` | Normally left out. When a text, a picture or an option of an item changes, the page forgets its tick or answer and marks its comments as old, and the builder asks again for what was approved. Set it to your own version (`"2"`) when a new screenshot differs without meaning, such as an animation |
+
+## What is missing
+
+`scripts/missing.ts review/content.json` compares the page with the project, and the builder prints the short form. It asks for: `guide`, `flow`, `screens`, `look`, `pictures`, `icons`, `words`, `sound`, `films`, `numbers`, `plans`, `decisions`, `documents`. It knows a part or section by its name, or by what is in it (a map, colors, sounds, films, a `file`). Pictures, sounds, films and documents are compared file by file. It also asks for flows that a document draws and the page does not, for steps without a picture, and for texts without their screen. For screens it only sees that there is a part, not whether every one is in it.
+
+For each thing it names, do one of these:
+
+| | |
+|---|---|
+| Put it on the page | Nearly always right |
+| `"holds": "screens"` on the part, or a list | It is there, under another name |
+| `leftOut` with `"part": "sound"` | The project has none, or it is not for this page. `why` says which |
+| `leftOut` with `"files": ["art/old", "docs/contract.md"]` | These files or folders are not shown. Paths from the project's folder. For a sheet that is cut into single drawings on the page, too |
+| `leftOut` with `"all": true` | The person asked for one thing only. Nothing else is looked for |
 
 ## Tree
 
@@ -86,6 +103,21 @@ The map draws itself:
 - About six steps in a row fit on a computer screen. A longer map can be scrolled or shown whole. Make a section for each flow, and split one that is longer than about ten in a row.
 - A step that many far-away steps lead to stretches the map. Give each its own `end` instead.
 
+**Flows that are drawn already.** Many projects have flow charts in their documents (`` ```mermaid `` with `flowchart`). One part shows all of them, each as a map in a tab of its own, and they change when the document does:
+
+```json
+{"id": "flows", "name": "Flows", "flow": true, "file": "../docs/flows.md",
+ "items": [{"id": "pay-from-a-link-C", "pics": ["shots/phone/pay.png"]}]}
+```
+
+A map has the id of its heading (`## 1. Pay from a link` becomes `pay-from-a-link`; inside `sections`, the id of the section comes first), and a step adds its letter in the chart. `items` gives such a step its picture, or plainer words. The builder says so when a step no longer exists.
+
+## Texts
+
+A text is easier to judge on its screen. `scripts/shots.ts` writes beside its pictures what can be read on each (`shots/words.json`), and a table with `"seen": "shots/words.json"` puts each text beside the picture that shows it. A frame marks its place there: the mouse, a tap or the keyboard on a text lights up its frame, and the other way round. What no picture shows stands at the end, under "Not on any picture yet": photograph those screens and states too, such as errors, empty lists and open menus. The builder says how many texts have their screen.
+
+From the project's own tests, write the same file: `[{"pic": "phone/pay.png", "name": "Pay", "words": ["Pay now", "Total"], "at": [[5, 80, 90, 6], [5, 40, 20, 3]]}]`, with paths from that file. `at` is the place of each word on the picture, in percent: left, top, width, height. Without it there are no frames. In a Playwright test, take both from the page while it has the size of the picture (`WORDS` in `scripts/shots.ts` shows how). For apps in a simulator, write `words` from what you see, or do it yourself: `pics` and `head` on the first row of each picture, and `"at": [5, 80, 90, 6]` on every row that has a place there. Never paint frames or numbers into the picture: they can't light up, and every moved text would count as a changed picture.
+
 ## What the builder adds by itself
 
 From the second round on (`scripts/answer.ts` saved an answer), nothing of this is written in the content:
@@ -95,7 +127,7 @@ From the second round on (`scripts/answer.ts` saved an answer), nothing of this 
 - **Decisions**, a list of every question that was answered on these pages: the answer, what became of it, and when. It is a part of its own in the last group to look up. If the content has a part with the id `decisions`, the list becomes its first tab.
 - An approved thing that is missing from the content comes back with its old picture, so that the person can say whether that is right.
 
-What counts as a change: names, texts, numbers, colors, options, pictures, sounds, films. Not: advice, tags, links, the order. PNG pictures are compared by what can be seen, and other kinds too when there is a Chrome. A film that was recorded again counts as changed, because no two recordings are the same.
+What counts as a change: names, texts, numbers, colors, options, pictures, sounds, films. Not: advice, tags, links, the order, and the screen beside a text in a table. PNG pictures are compared by what can be seen, and other kinds too when there is a Chrome. A film that was recorded again counts as changed, because no two recordings are the same.
 
 | File in `review/` | |
 |---|---|

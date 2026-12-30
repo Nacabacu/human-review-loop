@@ -6,6 +6,7 @@
   "accent": "#e0a530",
   "mode": "dark"
  },
+ "leftOut": [{"what": "The rest of the game", "why": "This small example shows only what changed in round 1", "all": true}],
  "parts": [
   {
    "id": "decide",

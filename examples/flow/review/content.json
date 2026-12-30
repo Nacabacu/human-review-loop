@@ -4,6 +4,7 @@
  "theme": {
   "accent": "#1769aa"
  },
+ "leftOut": [{"what": "Everything but the flow", "why": "Nothing is built yet, and the way through it comes first", "all": true}],
  "parts": [
   {
    "id": "decide",

@@ -27,10 +27,12 @@ try {
   // one picture for each case, and what is behind it
   await go('platformer/review/human-review', 1180, 760); await show('this-round'); await top('L4'); await save('game');
   await go('clinic/review/human-review', 1180, 1010); await show('this-round'); await top('P-when'); await save('clinic');
-  await go('platformer/review/human-review', 1180, 970); await save('start');
+  await go('platformer/review/human-review', 1180, 1130); await save('start');
   await show('look'); await b.js('scrollTo(0, 0)'); await b.size(1180, 720, { scale: 2 }); await save('look');
   await go('noodles/review/human-review', 1180, 660); await show('decide'); await save('choose');
   await go('clinic/review/human-review', 1500, 600); await show('flow'); await b.js(`[...document.querySelectorAll('button')].find((x) => x.textContent === 'Whole map')?.click()`); await save('flow');
+  await go('platformer/review/human-review', 1180, 700); await show('feel'); await top('J-jump'); await b.js(`document.querySelector('#i-J-jump input[type=range]').value = 1.4; document.querySelector('#i-J-jump input[type=range]').dispatchEvent(new Event('input', { bubbles: true }))`); await nap(400); await save('films');
+  await go('noodles/review/human-review', 1180, 760); await show('words'); await nap(300); await b.js(`document.querySelector('.unfold')?.click()`); await nap(300); await b.js('scrollTo(0, 0)'); const spot = await b.js<{ x: number; y: number }>(`(() => { const r = document.querySelectorAll('.beside [data-i]')[4].getBoundingClientRect(); return { x: r.left + 90, y: r.top + r.height / 2 }; })()`); await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...spot }); await nap(300); await save('texts');
   // sending
   const first = await go('platformer/review/page-1', W, H, 1.5); await show('levels'); await good('L1'); await b.js('scrollTo(0, 0)');
   await b.js(`review.large(review.items.get('L2'), 0)`); await nap(300);

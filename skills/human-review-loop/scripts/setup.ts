@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { sha, start, Stop } from './common.ts';
+import { flowsIn } from './mermaid.ts';
 
 const SKIP = new Set('node_modules dist build out target vendor Pods DerivedData Carthage coverage venv env bin obj Library Temp Logs review test-results playwright-report __pycache__ fixtures __tests__ __mocks__'.split(' '));
 const PICTURES = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.svg']), SOUNDS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac']), FILMS = new Set(['.mp4', '.mov', '.webm', '.m4v']);
@@ -61,9 +62,12 @@ export function look(folder: string): Found {
     app, agents: ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.github/copilot-instructions.md'].filter((f) => existsSync(join(root, f))), ready: existsSync(join(root, 'review/content.json')) };
 }
 
+/** Folders whose files are the product's own: not pictures in documents or tests, and not the same icon in ten sizes. */
+export const inUse = (m: Map<string, string[]>): [string, string[]][] => [...m].filter(([d]) => !/(^|\/)(docs?|research|tests?|mipmap[\w-]*|drawable[\w-]*|[\w-]+\.(appiconset|imageset|launchimage))(\/|$)/i.test(d));
+
 /** An app that runs on a phone and not at a web address. */
 const isApp = (f: Found) => !!(f.app.ios || f.app.android || f.kinds.some((k) => ['Expo', 'React Native', 'Flutter', 'Xcode', 'Android'].includes(k)));
-const isNew = (f: Found) => f.files.filter((x) => /\.(tsx?|jsx?|svelte|vue|astro|swift|kt|dart|py|rs|go|html|gd|cs|java|rb|php)$/.test(x)).length < 3 && !f.screens.length && !isApp(f);
+export const isNew = (f: Found) => f.files.filter((x) => /\.(tsx?|jsx?|svelte|vue|astro|swift|kt|dart|py|rs|go|html|gd|cs|java|rb|php)$/.test(x)).length < 3 && !f.screens.length && !isApp(f);
 function unknown(f: Found): string[] {
   const q: string[] = []; if (isNew(f)) return ['What is it, and who is it for?', 'What must work first?', 'Is there anything it should look like, or never look like?'];
   if (f.kinds.includes('Expo') && f.kinds.includes('React')) q.push('Is the phone app the one to look at, or the website?'); if (!f.run.length && !f.screens.length) q.push('How is it started?'); const need = f.screens.filter((s) => s.needs); if (need.length) q.push(`Which real one to show for ${need.slice(0, 4).map((s) => s.url).join(', ')}? (try the project's test data first)`);
@@ -74,6 +78,7 @@ function report(f: Found): string {
   list('How to run it', f.run); if (f.port) L.push(`Its address is probably http://localhost:${f.port}`); if (f.app.ios) L.push(`iOS app: ${f.app.ios}`); if (f.app.android) L.push(`Android app: ${f.app.android}`); if (f.app.schemes.length) L.push(`Links that open the app: ${f.app.schemes.map((s) => s + '://').join(' ')}`);
   list(`Screens, by ${f.from}`, f.screens.map((s) => `${s.url || s.id}  ${s.name}`), 40); list('Documents', f.docs.map((d) => `${d.file}  "${d.title}", ${d.words} words`), 20);
   const folders = (m: Map<string, string[]>) => [...m].sort((a, b) => b[1].length - a[1].length).map(([d, l]) => `${d}: ${l.length}`); list('Folders with pictures', folders(f.pictures)); list('Folders with sounds', folders(f.sounds)); list('Films', f.films); list('Words and translations', f.words); list('Colors and styles', f.colors);
+  const maps = flowsIn(f.root, f.docs); list('Flow charts in documents', maps.map((d) => `${d.file}: ${d.charts.map((c) => c.name).join(', ')}`));
   const q = unknown(f); if (q.length) L.push('What this program can\'t tell. Look in the project first, then ask the person:', ...q.map((x) => '  ' + x)); return L.join('\n');
 }
 
@@ -107,10 +112,18 @@ function write(f: Found, fresh: boolean): string[] {
     if (screens.length) parts.push({ id: 'screens', name: 'Screens', group: turn, say: 'Tick what is good, comment on the rest.', layout: 'grid', items: screens.map((s) => ({ id: 'P-' + s.id, name: s.name, tick: true, pics: app ? [`shots/${f.app.ios || !f.app.android ? 'ios' : 'android'}/${s.id}.png`] : [{ label: 'Computer', src: `shots/desktop/${s.id}.png` }, { label: 'Phone', src: `shots/phone/${s.id}.png` }] })) });
     if (app) put('phone.json', { out: 'shots', platform: f.app.ios || !f.app.android ? 'ios' : 'android', app: f.app.ios || f.app.android || '', build: '', screens: screens.map((s) => ({ id: s.id, open: f.app.schemes[0] ? `${f.app.schemes[0]}:/${s.url && s.url !== '/' ? s.url : '/'}` : '', wait: 1500 })), films: [] });
     else if (screens.length) put('shots.json', { out: 'shots', sizes: { desktop: [1280, 800], phone: [390, 844] }, pages: screens.map((s) => ({ id: s.id, url: f.from === 'HTML' ? '../' + s.url : `http://localhost:${f.port || 3000}${s.url}`, full: true })), films: [] });
-    const big = (m: Map<string, string[]>) => [...m].filter(([d]) => !/icon|favicon|mipmap|appiconset/i.test(d)).sort((a, b) => b[1].length - a[1].length).slice(0, 8), short = (x: string) => word(basename(x).replace(/\.\w+$/, ''));
-    const art = big(f.pictures).map(([d, l]) => ({ id: 'a' + sha(d, 5), name: word(basename(d === '.' ? f.name : d)), layout: 'grid', maxSide: 500, items: l.slice(0, 60).map((x) => ({ id: 'A-' + sha(x, 6), name: short(x), pics: ['../' + x] })) })), sound = big(f.sounds).map(([d, l]) => ({ id: 's' + sha(d, 5), name: word(basename(d)), layout: 'grid', items: l.slice(0, 60).map((x) => ({ id: 'S-' + sha(x, 6), name: short(x), sounds: [{ label: 'Play', src: '../' + x }] })) }));
-    if (art.length) parts.push({ id: 'assets', name: 'Pictures', group: now, say: 'Every picture the project uses.', sections: art }); if (sound.length) parts.push({ id: 'sounds', name: 'Sounds', group: now, say: 'Press play.', sections: sound });
-    if (f.docs.length) parts.push({ id: 'docs', name: 'Documents', group: behind, say: 'Plans, decisions and descriptions.', sections: f.docs.slice(0, 12).map((d) => ({ id: 'd' + sha(d.file, 5), name: d.title.slice(0, 40), file: '../' + d.file })) });
+    // nothing is cut off in silence: what a folder has beyond MOST is named by missing.ts, and by every build
+    const MOST = 300, short = (x: string) => word(basename(x).replace(/\.\w+$/, '')), isIcon = (x: string) => /icon|logo/i.test(x), text = (x: string) => readFileSync(join(f.root, x), 'utf8');
+    const folders = (m: Map<string, string[]>, keep = (_: string) => true) => inUse(m).map(([d, l]): [string, string[]] => [d, l.filter(keep)]).filter(([, l]) => l.length).sort((a, b) => b[1].length - a[1].length);
+    const pictures = (icons: boolean) => folders(f.pictures, (x) => isIcon(x) === icons).map(([d, l]) => ({ id: 'a' + sha(d + (icons ? '/icons' : ''), 5), name: word(basename(d === '.' ? f.name : d)), layout: 'grid', maxSide: icons ? 200 : 500, items: l.slice(0, MOST).map((x) => ({ id: 'A-' + sha(x, 6), name: short(x), pics: ['../' + x] })) }));
+    const art = pictures(false), icons = pictures(true), sound = folders(f.sounds).map(([d, l]) => ({ id: 's' + sha(d, 5), name: word(basename(d)), layout: 'grid', items: l.slice(0, MOST).map((x) => ({ id: 'S-' + sha(x, 6), name: short(x), sounds: [{ label: 'Play', src: '../' + x }] })) }));
+    const flows = flowsIn(f.root, f.docs); if (flows.length === 1) parts.push({ id: 'flow', name: 'Flows', group: now, say: 'Every way through it.', flow: true, file: '../' + flows[0]!.file }); else if (flows.length) parts.push({ id: 'flow', name: 'Flows', group: now, say: 'Every way through it.', sections: flows.map((d) => ({ id: 'w' + sha(d.file, 5), name: word(basename(d.file).replace(/\.\w+$/, '')), flow: true, file: '../' + d.file })) });
+    const colors = f.colors.map((x) => ({ id: 'L-' + sha(x, 6), name: `Colors in ${basename(x)}`, colors: [...new Map([...text(x).matchAll(/([A-Za-z][\w-]*)["']?\s*:\s*["']?(#[0-9a-fA-F]{6})\b/g)].map((m) => [m[1]!, m[2]!]))].slice(0, 60) })).filter((x) => x.colors.length);
+    if (colors.length) parts.push({ id: 'look', name: 'Look', group: now, say: 'The colors it uses now.', items: colors });
+    if (art.length) parts.push({ id: 'assets', name: 'Pictures', group: now, say: 'Every picture the project uses.', sections: art }); if (icons.length) parts.push({ id: 'icons', name: 'Icons and logo', group: now, say: 'Every icon the project uses.', sections: icons }); if (sound.length) parts.push({ id: 'sounds', name: 'Sounds', group: now, say: 'Press play.', sections: sound });
+    const papers = (partId: string, name: string, say: string, docs: Found['docs']) => { if (docs.length === 1 && partId !== 'docs') parts.push({ id: partId, name, group: behind, say, file: '../' + docs[0]!.file }); else if (docs.length) parts.push({ id: partId, name, group: behind, say, sections: docs.map((d) => ({ id: 'd' + sha(d.file, 5), name: d.title.slice(0, 40), file: '../' + d.file })) }); };
+    const kind = (d: { file: string }) => (/(^|[/_-])(decisions?|adrs?)([/_.-]|$)/i.test(d.file) ? 'decisions' : /(^|[/_-])(plans?|roadmap|todo)([/_.-]|$)/i.test(d.file) ? 'plans' : 'docs');
+    papers('plans', 'Plans', 'Where it stands, and what is next.', f.docs.filter((d) => kind(d) === 'plans')); papers('decisions', 'Decisions', 'What was decided, and why.', f.docs.filter((d) => kind(d) === 'decisions')); papers('docs', 'Documents', 'Descriptions and research, as they are.', f.docs.filter((d) => kind(d) === 'docs'));
   }
   put('content.json', { project: f.name, parts }); put('refresh.mjs', REFRESH);
   const pack = join(f.root, 'package.json'); if (existsSync(pack)) {
@@ -124,5 +137,5 @@ if (import.meta.main) start(() => {
   const { values: v, positionals: [folder = '.'] } = parseArgs({ allowPositionals: true, options: { write: { type: 'boolean' }, new: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
   if (v.help) { console.log(readFileSync(import.meta.filename, 'utf8').split('\n').slice(1, 6).map((l) => l.slice(3)).join('\n')); return; }
   const f = look(folder); console.log(v.json ? JSON.stringify({ ...f, files: f.files.length, pictures: Object.fromEntries(f.pictures), sounds: Object.fromEntries(f.sounds) }, null, 1) : report(f));
-  if (v.write) console.log('\n' + write(f, v.new ?? isNew(f)).join('\n') + '\n\nThis is only a start. Look at every line of review/content.json: leave out what nobody needs to see, add the open questions with your advice, and give each thing a name a person would use.');
+  if (v.write) console.log('\n' + write(f, v.new ?? isNew(f)).join('\n') + '\n\nThis is only a start. Look at every line of review/content.json: leave out what nobody needs to see, add the open questions with your advice, and give each thing a name a person would use. Then see what a person still can\'t find on it: node ' + join(import.meta.dirname, 'missing.ts') + ' review/content.json');
 });

@@ -19,7 +19,7 @@ export function markdown(source: string): string {
     const x = L[i]!; let j = i;
     if (x.startsWith('```')) {
       j++; while (j < L.length && !L[j]!.startsWith('```')) j++;
-      out.push('<pre>' + escape(L.slice(i + 1, j).join('\n')) + '</pre>'); i = j + 1;
+      const code = '<pre>' + escape(L.slice(i + 1, j).join('\n')) + '</pre>'; out.push(/^```\s*mermaid/.test(x) ? `<details><summary>A drawing, as text</summary>${code}</details>` : code); i = j + 1;
     } else if (x.startsWith('    ') && x.trim() && !LIST.test(x)) {
       while (j < L.length && (L[j]!.startsWith('    ') || !L[j]!.trim())) j++;
       out.push('<pre>' + escape(L.slice(i, j).map((y) => y.slice(4)).join('\n').trimEnd()) + '</pre>'); i = j;

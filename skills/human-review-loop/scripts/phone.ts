@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Takes pictures and films of an app in the iOS Simulator or the Android Emulator, for the review page.
 //   node phone.ts review/phone.json                 a film that is there already is kept
+//   node phone.ts review/phone.json --before pay    puts the film of now aside as pay-before, to do before you change what it shows
 //   node phone.ts review/phone.json --again pay     films this one again, because what it shows has changed
 // {"out": "shots", "platform": "ios", "device": "iPhone 17e", "app": "com.example.noodles", "build": "../build/Noodles.app", "schemes": ["light", "dark"],
 //  "screens": [{"id": "home"}, {"id": "cart", "open": "noodles://cart", "wait": 1500}, {"id": "paid", "args": ["-screen", "paid"]}, {"id": "menu", "run": "maestro --device $DEVICE test open-menu.yaml"}],
@@ -12,9 +13,9 @@
 // The clock says 9:41 and the battery is full, so that two pictures of the same screen are the same. Afterwards the clock and light or dark are as they were.
 // Real phones are left alone, because they may show private things. An Android phone is used only when "device" names it.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chrome, findChrome, nap } from './chrome.ts';
 import { start, Stop } from './common.ts';
@@ -83,8 +84,8 @@ function android(wish?: string): Phone {
 
 const TMP = mkdtempSync(join(tmpdir(), 'human-review-phone-'));
 if (import.meta.main) start(async () => {
-  const { values, positionals: [file] } = parseArgs({ allowPositionals: true, options: { again: { type: 'string', multiple: true } } }); if (!file) throw new Stop('node phone.ts <phone.json> [--again film]');
-  const c: Config = JSON.parse(readFileSync(file, 'utf8')), base = dirname(resolve(file)), kind = c.platform || 'ios', out = resolve(base, c.out || 'shots'), schemes = c.schemes?.length ? c.schemes : ['light' as const], again = values.again || []; let bad = 0, n = 0, films = 0, kept = 0;
+  const { values, positionals: [file] } = parseArgs({ allowPositionals: true, options: { again: { type: 'string', multiple: true }, before: { type: 'string', multiple: true } } }); if (!file) throw new Stop('node phone.ts <phone.json> [--before film] [--again film]');
+  const c: Config = JSON.parse(readFileSync(file, 'utf8')), base = dirname(resolve(file)), kind = c.platform || 'ios', out = resolve(base, c.out || 'shots'), schemes = c.schemes?.length ? c.schemes : ['light' as const], again = values.again || [], before = values.before || []; let bad = 0, n = 0, films = 0, kept = 0;
   if (kind === 'ios' && process.platform !== 'darwin') throw new Stop('The iOS Simulator runs only on a Mac'); if (!c.app && !(c.screens || []).every((s) => s.open)) throw new Stop('"app" is missing: the bundle id (iOS) or the package (Android)');
   const phone = kind === 'ios' ? ios(c.device) : android(c.device), env = { ...process.env, DEVICE: phone.id }, fail = (what: string, e: unknown) => { bad++; console.log('FAIL', what, (e as Error).message.split('\n')[0]); };
   let over = false; const back = () => { if (over) return; over = true; phone.back(); rmSync(TMP, { recursive: true, force: true }); }; for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => { back(); process.exit(1); });
@@ -98,8 +99,8 @@ if (import.meta.main) start(async () => {
         const a = existsSync(to) ? readPng(readFileSync(to)) : null, b = a && readPng(now); if (!(a && b && lookTheSame(a, b))) writeFileSync(to, now);
       } catch (e) { fail(`${scheme} ${s.id}`, e); }
     }
-    for (const f of c.films || []) try {
-      const dir = join(out, kind), there = ['.mp4', '.webm'].map((x) => join(dir, f.id + x)).find(existsSync); mkdirSync(dir, { recursive: true }); if (there && !again.includes(f.id)) { kept++; continue; }
+    for (let f of c.films || []) try {
+      const dir = join(out, kind), there = ['.mp4', '.webm'].map((x) => join(dir, f.id + x)).find(existsSync); mkdirSync(dir, { recursive: true }); if (there && before.includes(f.id)) { copyFileSync(there, join(dir, f.id + '-before' + extname(there))); kept++; continue; } if (before.includes(f.id)) f = { ...f, id: f.id + '-before' }; if (there && !again.includes(f.id)) { kept++; continue; }
       if (c.schemes?.length) phone.scheme(schemes[0]!); phone.launch(c.app || '', f); await nap(f.wait ?? 1000); const raw = join(TMP, f.id + '.mp4'), stop = await phone.record(raw), seconds = f.seconds ?? (f.run ? 0 : 10);
       console.log(`filming ${f.id}${f.run ? '' : ` for ${seconds} seconds. Use the app now`}`); try { if (f.run) await run(f.run); await nap(seconds * 1000 || 800); } finally { await stop(); }
       if (!existsSync(raw) || !statSync(raw).size) throw new Error('nothing was recorded'); const all = readFileSync(raw), b = findChrome() ? await chrome() : null; let made: Awaited<ReturnType<typeof shrink>> = null; try { if (b) made = await shrink(b, all, 'video/mp4'); } catch { /* the large one is better than none */ } finally { await b?.close(); }

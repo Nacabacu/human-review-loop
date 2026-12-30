@@ -62,7 +62,11 @@ A page has three groups in its menu. This order matters, because it separates wh
 
 Nothing in the last two groups has a tick, and everything in them can be commented on.
 
-- **All means all.** Read the asset folders, routes, text files and design tokens with a script and say how many there are ("All 125 icons"). When you leave something out, say so on the page.
+- **One place for everything.** Someone who has never seen the project must be able to catch up from this page alone: what it is, the way through it, every screen, icon, picture, text and sound, what was decided and why, and every document. Begin `intro` with what it is and where it stands. Make the ways through it maps (`flow`) with a screenshot on each step.
+- **Every flow, not the main one.** Write down everything a person comes to do, and each way that ends differently: it fails, it is empty, somebody else has done it. Look in the documents, the routes and the end-to-end tests. Flow charts in a document become maps with one line (`"flow": true` with `file`). End-to-end tests already walk through the product: let them take a picture at each step.
+- **Every text on its screen.** A text in a list is hard to judge. `"seen"` on the table puts each beside a picture of its screen, with a frame around it that lights up together with the text ([format.md](references/format.md#texts)).
+- **All means all.** Read the asset folders, routes, text files and design tokens with a script and say how many there are ("All 125 icons"). Then let the script look for what you forgot: `node SKILL/scripts/missing.ts review/content.json`. Put each thing it names on the page, or into `leftOut` with a reason, which the page shows. Never write a reason only to make a line go away: "too much work" is not one.
+- **It can't see everything.** It compares files. Whether every screen, state and text is there, you check against the routes and text files yourself.
 - **Decisions** made on this page collect in a part *Decisions* by themselves. For older ones, give a part the id `decisions` and fill it from the project's own log (`file`). Without a log, collect them from documents, commit messages and this chat. Where no reason was written down, say that. Never invent one.
 - **Documents** go in with `file`, as they are. Where one no longer matches the project, say so beside it. Leave out what is not for everyone who may get the page: keys, contracts, private notes.
 
@@ -80,6 +84,7 @@ Nothing in the last two groups has a tick, and everything in them can be comment
   | An action: a jump, a swipe, paying | `films` in either file: web pages take steps (tap, type, key, scroll), apps take a command that drives them, or you use the app while it films |
 
 - **Film what moves, photograph what stands still.** A film of 3 to 15 seconds for one action, in `videos` of its thing, beside the pictures. A film is kept until you say `--again <id>`, because no two recordings are the same: do that when the action has changed, and only then.
+- **A decision about motion needs films, before and after.** An animation, a transition, a jump: nobody can judge them from a picture. Before you change it, put the film of now aside with `--before <id>`; after the change, film it with `--again <id>`. In `videos`, label them "Before" and "After": they stand side by side and play together, also slowly. A question gives each option its own film (`"A": {"text": "…", "video": "a.mp4"}`). Is it changed already? Run the old version from git in a folder of its own and film that. If it can't be filmed any more, say so on the page: `{"label": "Before", "src": null, "why": "…"}`.
 - **Use the product while you are there.** Press the main button, fill in the form, compare the numbers in old and new. A form that sends nothing or a price that has changed matters more than a color, and no screenshot shows it.
 - **Leave out secrets and private data.** Use test accounts in screenshots: the page may be sent on.
 
@@ -145,7 +150,7 @@ A page that shows last week's product makes the person review things that are go
 
 1. **Add the change** under *What I changed*, with a new number, a tick and one plain line. A change that was asked for on the page needs no such entry: say it with `--did`.
 2. **Bring the rest along**: new screenshots of what you touched, the guide, numbers, plans, decisions and documents that no longer fit.
-3. **Build and check.** Answers the person has not sent yet stay. A page that was opened with `serve.ts` changes by itself. Otherwise ask them to reload it.
+3. **Build and check.** The builder also says which new pictures, sounds and documents are not on the page yet. Answers the person has not sent yet stay. A page that was opened with `serve.ts` changes by itself. Otherwise ask them to reload it.
 
 Do this once when a piece of work is finished, not after each edit.
 

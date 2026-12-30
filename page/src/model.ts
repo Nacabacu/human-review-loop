@@ -1,11 +1,11 @@
 // What is on the page. The builder puts it in #data, and the pictures, sounds and films in #media.
-import type { Item as Built, PageData, Part as BuiltPart, Pic, Section as BuiltSection, Tree as BuiltTree } from '../../skills/human-review-loop/scripts/types.ts';
+import type { Clip, Item as Built, PageData, Part as BuiltPart, Pic, Section as BuiltSection, Tree as BuiltTree } from '../../skills/human-review-loop/scripts/types.ts';
 
 export type Tree = BuiltTree & { home: Section; all: string[]; key: string; words: string };
 export type Section = Omit<BuiltSection, 'items' | 'trees'> & { key: string; items: Item[]; trees?: Tree[]; part: Part };
 export type Part = Omit<BuiltPart, 'sections'> & { sections: Section[] };
 export type Item = Built & { part: Part; section: Section };
-export type { Pic };
+export type { Clip, Pic };
 
 const json = (id: string) => { const e = document.getElementById(id); return e ? JSON.parse(e.textContent!) : null; };
 export const D = json('data') as Omit<PageData, 'parts'> & { parts: Part[] };

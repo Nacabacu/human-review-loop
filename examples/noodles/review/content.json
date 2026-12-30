@@ -6,6 +6,13 @@
   "accent": "#c22534",
   "mode": "light"
  },
+ "leftOut": [
+  {
+   "what": "Plans and decisions",
+   "why": "This example is about ordering a bowl, and nothing else",
+   "all": true
+  }
+ ],
  "parts": [
   {
    "id": "decide",
@@ -180,6 +187,7 @@
    "name": "Words",
    "group": "Your turn",
    "say": "I wrote the Thai myself, so please read it.",
+   "seen": "shots/words.json",
    "cols": [
     "Where",
     "English",

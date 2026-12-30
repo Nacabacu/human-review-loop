@@ -2,6 +2,7 @@
   import Actions from './Actions.svelte';
   import { fine, pins, said, sent, talked, topics } from './answers.svelte.ts';
   import Comment from './Comment.svelte';
+  import Films from './Films.svelte';
   import { allPics, D, items, live, media, type Item } from './model.ts';
   import News from './News.svelte';
   import Pictures from './Pictures.svelte';
@@ -25,9 +26,7 @@
   {#if i.text2}<p lang={D.lang2}><Words t={i.text2} of={i.id} /></p>{/if}
   {#if i.html}<div class="doc" {@attach codesIn(i)}>{@html i.html}</div>{/if}
   {#if !which && i.pics}<Pictures {i} list={i.pics} />{/if}
-  {#each i.videos || [] as v}
-    <figure><!-- svelte-ignore a11y_media_has_caption --><video src={media[v.src]} controls muted loop playsinline preload="metadata" aria-label={v.label || i.name}></video>{#if v.label}<figcaption>{v.label}</figcaption>{/if}</figure>
-  {/each}
+  {#if i.videos}<Films {i} list={i.videos} />{/if}
   {#if i.facts}<dl class="facts">{#each i.facts as [n, v]}<div><dt>{n}</dt><dd>{v}</dd></div>{/each}</dl>{/if}
   {#if i.colors}<ul class="colors">{#each i.colors as [n, c]}<li><i style:background={c}></i><b>{n}</b><span>{c}</span></li>{/each}</ul>{/if}
   {#if i.sounds}
@@ -35,7 +34,7 @@
       {#each i.sounds as s, n}
         {const key = $derived(i.id + '|' + n)}
         <button type="button" class={['play', { on: view.song === key }]} onclick={() => play(key)}>{s.label || 'Play'}</button>
-        {#if view.song === key}<!-- svelte-ignore a11y_autoplay --><audio src={media[s.src]} loop={!!s.loop} autoplay onended={() => (view.song = null)}></audio>{/if}
+        {#if view.song === key}<!-- svelte-ignore a11y_autoplay --><audio src={media[s.src!]} loop={!!s.loop} autoplay onended={() => (view.song = null)}></audio>{/if}
       {/each}
     </div>
   {/if}
