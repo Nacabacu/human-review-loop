@@ -34,7 +34,7 @@ Every item gets a Comment button. Only `id` and `name` are required (in a table:
 
 | Field | |
 |---|---|
-| `id` | Letters, digits and `. _ - + ~`. Unique on the page, and the same for ever. It is shown at the right of the item, so a text may say "see G2" |
+| `id` | Letters, digits and `. _ - + ~`. Unique on the page, and the same for ever. It is shown at the right of the item, so a text may say "see G2": the page makes a button of it, with the name of that thing, and a click says what it is or what was decided. Works for ids with a digit (`G2`, `level-3`) or a capital and a hyphen (`C-gull`), not inside documents that come from a `file`. Only name codes that are on this page. For anything older, say in words what it was |
 | `name`, `name2` | Title, and the title in the second language |
 | `text`, `text2`, `md` | One line; the same in the second language; or Markdown |
 | `pics` | `[{"label": "Before", "src": "a.png"}, …]`. `"src": null` shows black. `"pixel": true` keeps pixel art sharp. `"back": "#efe6d2"` is the color behind a transparent picture. Click for large, click again to point at a spot |

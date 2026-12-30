@@ -105,6 +105,7 @@ What makes a page easy to answer:
 - **Repair only your own work.** If something is broken in what the user made, put it on the page with a drafted fix, and let them decide. Otherwise "new" shows something they have not made.
 - **Short, plain words**, in the language the user writes in. No file names, no internal terms.
 - **Say what is wrong and what you did not check.** A flaw you noticed belongs on the page next to the thing it is about.
+- **A code alone says nothing.** The page shows the name beside a code it knows (`D3`). "Decided in I1" from an older list means nothing to the person: write what was decided. The builder names such codes; look at each.
 - **Ids are for ever.** `D3` in a pasted text must mean the same question next month. A new question or tick gets the next free number (`D4`, `N7`). The builder keeps the used ones in `used-numbers.json`. For other things take ids from the project (a level, a route, a text key), not positions in a list.
 
 ### 5. Build, check, look

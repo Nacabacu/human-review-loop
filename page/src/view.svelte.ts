@@ -2,13 +2,13 @@
 import { flushSync } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { isOpen, S, set, talked } from './answers.svelte.ts';
-import { allPics, asks, D, items, round, treesWith, type Item, type Part, type Section, type Tree } from './model.ts';
+import { allPics, asks, D, inWords, items, round, treesWith, type Item, type Part, type Section, type Tree } from './model.ts';
 
 type Filter = { see: 'all' | 'open' | 'said'; tag: string; yes?: boolean; find?: string; with?: string };
 export const view = $state({
   part: null as Part | null, section: null as Section | null, turn: 0, limit: 30, here: '', menu: false,
   filter: {} as Record<string, Filter>, chosen: {} as Record<string, string>, lastTree: '',
-  large: null as { id: string; n: number } | null, song: null as string | null,
+  large: null as { id: string; n: number } | null, peek: null as { id: string; at: HTMLElement } | null, song: null as string | null,
 });
 /** Comments that were opened by hand and may still be empty. */
 export const talking = new SvelteSet<string>();
@@ -39,7 +39,7 @@ export function open(p?: Part | null, s?: Section | null, { quiet = false, stay 
   const section = p ? s || lastSection[p.id] || p.sections[0]! : null; if (p) lastSection[p.id] = section!;
   flushSync(() => {
     frozen = section ? { key: section.key, list: section.trees ? [] : shown(section).list, trees: section.trees ? shownTrees(section) : [] } : null;
-    Object.assign(view, { part: p || null, section, turn: view.turn + 1, limit: section?.trees ? 6 : 30, chosen: {}, menu: false, song: null, here: '' });
+    Object.assign(view, { part: p || null, section, turn: view.turn + 1, limit: section?.trees ? 6 : 30, chosen: {}, menu: false, song: null, here: '', peek: null });
   });
   const y = stay ? scrollY : pos[spot()] || 0;
   while (view.limit < size() && document.body.scrollHeight < y + innerHeight) more(30);
@@ -83,6 +83,21 @@ function nextInTrees(): boolean {
   if (n >= view.limit) more(n + 1 - view.limit);
   const t = all[n]!, list = openIn(t), at = list.findIndex((i) => i.id === view.chosen[t.key]); choose(t, list[(at + 1) % list.length]!); treeBoxes()[n]?.scrollIntoView({ block: 'start' }); return true;
 }
+
+// ---- what a code in a text stands for
+export function peek(i: Item, at: HTMLElement): void { view.peek = { id: i.id, at }; }
+export function closePeek(): void { view.peek = null; }
+/** The same for a text that is HTML already. A document of the project keeps its codes: they may count something else. */
+export const codesIn = (i: Item) => (box: HTMLElement): void => {
+  if (i.auto) return; const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), texts: Text[] = []; while (walk.nextNode()) texts.push(walk.currentNode as Text);
+  for (const t of texts) {
+    if (t.parentElement!.closest('a,code,pre,button')) continue; const w = inWords(t.data, i.id); if (w.length < 2) continue;
+    t.replaceWith(...w.map((x) => {
+      if (typeof x === 'string') return x; const k = document.createElement('button'), code = document.createElement('b'); k.type = 'button'; k.className = 'ref'; k.setAttribute('aria-haspopup', 'dialog'); code.textContent = x.code;
+      k.append(code, ' ' + x.i.name); k.onclick = () => peek(x.i, k); return k;
+    }));
+  }
+};
 
 // ---- one picture large
 export function large(i: Item, n: number): void { flushSync(() => { view.large = { id: i.id, n }; }); }
