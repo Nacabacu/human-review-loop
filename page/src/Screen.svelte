@@ -13,7 +13,8 @@
   let { s, h, p, n, texts, all, saying, bare }: { s: Section; h: Item; p: Pic; n: number; texts: { i: Item; no: number }[]; all: Item[]; saying: (i: Item) => boolean; bare: (i: Item, c: unknown) => unknown } = $props();
   // svelte-ignore state_referenced_locally
   let at = $state((texts.find((t) => isOpen(t.i)) || texts[0]!).i.id), fixing = $state(false);
-  $effect(() => { if (view.show && texts.some((t) => t.i.id === view.show)) { at = view.show; fixing = false; } });
+  // goes to the text that was asked for once. When more texts are added later, the person stays where they are
+  let went = ''; $effect(() => { if (!view.show) went = ''; else if (view.show !== went && texts.some((t) => t.i.id === view.show)) { at = went = view.show; fixing = false; } });
   const i = $derived((texts.find((t) => t.i.id === at) || texts[0]!).i), k = $derived(all.indexOf(i)), pick = (id: string) => { at = id; fixing = false; };
   const rest = $derived(texts.map((t) => t.i).filter((x) => x.tick && isOpen(x) && x !== i)), go = (d: number) => { const x = all[k + d]; if (!x) return; if (texts.some((t) => t.i === x)) pick(x.id); else goIn(x); };
   function good() { for (const x of rest) S.v['ok ' + x.id] = x.print; keep(); }

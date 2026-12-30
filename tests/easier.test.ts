@@ -58,6 +58,15 @@ await test(async (d) => {
   await turn('new'); await press('.correct'); ok('only texts of the app can be corrected', (await js(`document.querySelectorAll('.panel .fix').length`)) === 2); await write('.panel div:nth-of-type(3) textarea', 'El agua'); await press('.correct'); ok('a correction names the old and the new text', /\[w0\] Words: .*\n\s+→ Español: "Agua" → "El agua"/.test(await text()), await text()); ok('and is seen on the page', /Agua El agua Your change/.test(await see('.panel')));
   ok('the same text again is no correction', await (async () => { await press('.correct'); await write('.panel div:nth-of-type(3) textarea', 'Agua'); return (await text()) === ''; })()); await press('.yesall'); ok('the others of this screen get one yes', /Looks good, Words \(2 of 4\): w1 w2/.test(await text()), await text()); ok('a text on no picture can be corrected too', (await js(`!!document.querySelector('#i-w3 .correct')`)));
 
+  // a long list of texts: more of them are added while somebody reads
+  const long = Array.from({ length: 130 }, (_, k) => ({ id: 'l' + k, cells: ['k.' + k, 'Text ' + k, 'Texto ' + k], at: [5, k < 70 ? k * 1.4 : (k - 70) % 20 * 5, 50, 1.3], ...(k === 0 || (k >= 70 && (k - 70) % 20 === 0) ? { head: 'Screen ' + k, pics: [art('long.png', 90, 60, 120)] } : {}) }));
+  await page({ ...words, items: long }); for (const [w, mobile] of [[1280, false], [390, true]] as const) {
+    await b.size(w, 800, { mobile }); await open(); await js(`review.open(review.pages.find((p) => p.id === 'words')); review.flush()`); await nap(50); const first = await see('.textno'); let k = 0;
+    for (; k < 130; k++) { if (!(await js(`(() => { const e = document.getElementById('i-l${k}'); e?.querySelector('.nexttext').click(); review.flush(); return !!e; })()`))) break; if (k % 7 === 0) await nap(20); }
+    ok(`Next text goes through a long list, ${w} wide`, k === 130, 'stopped at ' + k); ok('and the number of texts is right from the start', /Text 1 of 130$/.test(first), first);
+  }
+  await b.size(1280, 800); await page({ id: 'ask', name: 'Decide', items: [D2] }, words, flow, assets);
+
   // the flow on a phone
   await b.size(390, 800, { mobile: true }); await js(`review.open(review.pages.find((p) => p.id === 'flow')); review.flush()`); await nap(80); ok('a flow is a list from top to bottom', (await all('.stop')) === 'First | Aside | Second' && !(await js(`!!document.querySelector('.map')`)), await all('.stop')); ok('with where each choice leads', (await all('.outs button')) === 'Yes → Second | No → Aside | ↩ back to First', await all('.outs button')); await press('.stop', 2); ok('a step opens in its place', (await js(`document.querySelector('#i-f2').closest('li').id`)) === 'w-f2'); await b.size(1280, 800); await nap(80); ok('a computer keeps the map', await js(`!!document.querySelector('.map') && !document.querySelector('.way')`));
 
