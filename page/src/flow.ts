@@ -66,3 +66,18 @@ export function layout(s: Section): FlowMap {
     nodes: nodes.map((node) => ({ node, x: X(level.get(node)!), y: mid[row.get(node)!]! - tall(node) / 2, w: W, h: tall(node) })),
   };
 }
+
+export type Out = { to: Item; label: string; back: boolean; away: boolean };
+export type Stop = { i: Item; side: boolean; outs: Out[] };
+/** The same flow as a list from top to bottom: the normal path, and under each step what branches off there. */
+export function stops(s: Section): Stop[] {
+  const here = new Map(s.items.map((i) => [i.id, i])), done = new Set<string>(), out: Stop[] = [], next = (i: Item) => (i.next || []).map((n) => here.get(n.to)).filter((x): x is Item => !!x);
+  const walk = (from: Item, side: boolean) => {
+    const path: Item[] = []; for (let i: Item | undefined = from; i && !done.has(i.id); i = next(i)[0]) { done.add(i.id); path.push(i); }
+    for (const i of path) { out.push({ i, side, outs: [] }); for (const n of next(i).slice(1)) if (!done.has(n.id)) walk(n, true); }
+  };
+  for (const i of [...s.items.filter((x) => x.kind === 'start'), ...s.items]) if (!done.has(i.id)) walk(i, out.length > 0);
+  const at = new Map(out.map((x, n) => [x.i.id, n]));
+  out.forEach((x, n) => { const l = x.i.next || []; x.outs = l.filter((w) => w.label || l.length > 1 || at.get(w.to) !== n + 1).map((w) => ({ to: items.get(w.to)!, label: w.label || '', away: !here.has(w.to), back: here.has(w.to) && at.get(w.to)! <= n })); });
+  return out;
+}

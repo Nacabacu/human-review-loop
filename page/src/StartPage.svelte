@@ -1,19 +1,31 @@
 <script lang="ts">
-  import { S, set } from './answers.svelte.ts';
-  import Left from './Left.svelte';
-  import { D, groups, live, round, waits } from './model.ts';
-  import { open } from './view.svelte.ts';
+  // What waits for the person, in one look, and one button that begins
+  import { isOpen, left, S, set } from './answers.svelte.ts';
+  import { D, itemsOf, live, shelves, squeeze, turns, type Part } from './model.ts';
+  import { next, open } from './view.svelte.ts';
   import Words from './Words.svelte';
-  const how = live ? 'Comment on anything, then press Send. Your agent gets all of it at once, and this page changes when the next round is ready.' : 'Comment on anything. All you touch lands in the text at the bottom: press Copy all, paste it into the chat, then press Clear.';
+  const how = live ? 'Comment on anything, then press Send. Your agent gets all of it at once.' : 'Comment on anything, then press Copy and paste it into the chat.';
+  const waiting = $derived(turns.reduce((n, p) => n + left(p), 0)), touched = $derived(turns.some((p) => left(p) < itemsOf(p).length)), again = D.round > 1, s = (n: number) => (n === 1 ? '' : 's');
+  const undone = turns.filter((p) => p.turn === 'done').flatMap(itemsOf).filter((i) => i.said!.at(-1)!.no || !i.said!.at(-1)!.did).length;
+  const what = (p: Part, n: number) => ({ questions: `question${s(n)} only you can answer`, done: `thing${s(n)} you asked for`, changed: `thing${s(n)} you had approved, and ${n === 1 ? 'it has' : 'they have'} changed`, new: `new thing${s(n)} to look at` })[p.turn!];
+  const names = (p: Part) => { const l = p.sections.length > 1 ? p.sections.map((x) => x.name) : (left(p) ? itemsOf(p).filter(isOpen) : itemsOf(p)).map((i) => squeeze(i.name, 40)); return l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} more` : l.join(', '); };
+  const state = $derived(again ? (undone ? `I could not do ${undone} of the things you asked for. ${undone === 1 ? 'It comes' : 'They come'} first.` : turns.some((p) => p.turn === 'done') ? 'What you asked for is done.' : 'Your last review is worked in.') : '');
 </script>
-<h1>{D.title}</h1>
-<p class="intro"><Words t={D.intro || how} /></p>
-{#if D.news}<p class={['news', { lost: round?.sections[0]!.lost }]}><b>Round {D.round}.</b> {D.news}</p>{/if}
-{#each groups as g}
-  <h2>{g}</h2>
-  <div class="start">{#each D.parts.filter((p) => p.group === g) as p}<button type="button" onclick={() => open(p)}><b>{p.name}{#if waits(p)}<Left {p} />{/if}</b><span>{p.say}</span></button>{/each}</div>
+<h1>{again ? `${D.project}: round ${D.round}` : D.title}</h1>
+<p class="intro lead">{state ? state + ' ' : ''}{#if again}{waiting ? `${waiting} thing${s(waiting)} wait${waiting === 1 ? 's' : ''} for you.` : 'Nothing is left for you to look at.'}{:else}<Words t={D.intro || how} />{/if}</p>
+{#if turns.length}
+  <div class="wait">
+    {#each turns as p}{const n = $derived(left(p))}<button type="button" class={{ finished: !n }} onclick={() => open(p)}><b>{n || '✓'}</b><span>{what(p, n || itemsOf(p).length)}<small>{names(p)}</small></span><i aria-hidden="true">›</i></button>{/each}
+  </div>
+  {#if waiting}<button type="button" class="begin" onclick={() => next()}>{touched ? 'Go on' : left(turns[0]!) && turns[0]!.turn === 'questions' ? `Start with the question${s(left(turns[0]!))}` : 'Start'}</button>{/if}
+{/if}
+{#if D.unchecked}<p class="intro">Not checked: <Words t={D.unchecked} /></p>{/if}
+{#if turns.length}<h2 class="up">Look something up</h2>{/if}
+{#each shelves as g}
+  {#if !turns.length}<h2>{g.name}</h2>{/if}
+  <div class="start">{#each g.parts as p}<button type="button" onclick={() => open(p)}><b>{p.name}</b><span>{p.say}</span></button>{/each}</div>
 {/each}
 {#if D.leftOut}<h2>Not on this page</h2><dl class="leftout">{#each D.leftOut as [what, why]}<div><dt>{what}</dt><dd>{why}</dd></div>{/each}</dl>{/if}
 <h2><label for="any">Anything else</label></h2>
 <textarea id="any" placeholder="About the whole project, or many things at once" value={S.v.any || ''} oninput={(e) => { const t = e.currentTarget.value; set('any', t.trim() ? t : ''); }}></textarea>
-<p class="intro" style="margin-top:24px">{live ? 'Your answers are kept in the project while you write.' : 'Your answers stay in this browser until you press Clear.'} Made on {D.made}.</p>
+<p class="intro" style="margin-top:24px">{live ? 'Your answers are kept in the project while you write.' : 'Your answers stay in this browser until you have given them to your agent.'} Made on {D.made}.</p>

@@ -34,14 +34,14 @@ Say it in your own words. For example:
 | "Put everything about this project on one page" | The map of the app, every screen, icon, picture and text, the decisions and all documents. What is not there is listed with the reason, so nothing is missing without you knowing |
 | "I have an idea for a game about soup. Set up human review" | The idea, a plan, the open questions with a recommendation for each, and first drafts of the screens. The page grows with the project |
 | "Let me review all the screens before we go on" | Every screen, to tick or comment on |
-| "Let me check every text" | Each text beside a picture of its screen. Point at a text, and its place on the screen lights up |
+| "Let me check every text" | The texts on a picture of their screen, one after the other. Say yes, or write the right one yourself |
 | "Show me before and after" | Old and new, side by side |
 | "Film how the card flips, before and after" | Both films side by side. One button plays them together, also slowly |
-| "Which of these three designs?" | Pictures to choose from |
+| "Which of these three designs?" | Pictures to choose from. Or all of them in the same place, to switch between |
 
-Point at a text, and its place on the screen lights up:
+Every text stands on its screen. Go from one to the next, say yes, or press **Correct it** and write it yourself:
 
-![A list of texts beside a picture of their screen. The mouse is on one text, and a frame shows where it stands on the screen.](docs/texts.png)
+![A picture of a menu screen with a numbered frame around each text. Beside it the text "Add to basket" in English and Thai, what was said about it, and the buttons Looks good, Correct it, Still not right and Next text.](docs/texts.png)
 
 When a jump, a flip or a transition changes, the films of before and after play together, also slowly:
 
@@ -52,7 +52,7 @@ When a jump, a flip or a transition changes, the films of before and after play 
 1. Your agent opens the page for you, at an address that only your computer can reach.
 2. You comment, choose and tick. What you write is saved while you write.
 3. You press **Send**. Your agent has everything you said, and starts.
-4. The page shows the next round by itself.
+4. When the next round is ready, the page says so. One press shows it.
 
 ![The page with the Send button, and below it the same comments as your agent receives them.](docs/send.png)
 
@@ -155,7 +155,7 @@ You decide better when you can look things up. So the page doesn't only hold wha
 
 Someone new can catch up from this page alone. Before your agent gives it to you, a script compares it with the project: pictures, icons, sounds, films and documents that are not on it are named, and so is a missing map, guide or list of decisions. Your agent adds them, or writes under **Not on this page** why they are not there.
 
-![The start page of the platform game's review: your turn, the game as it is now, behind the game, and what is not on the page and why.](docs/start.png)
+![The start page of the platform game's review: what waits for you with one button to begin, the game as it is now, behind the game, and what is not on the page and why.](docs/start.png)
 
 You can comment on all of it, from a palette to one chapter of the design document. What you decide on the page is added to the list of decisions by itself.
 

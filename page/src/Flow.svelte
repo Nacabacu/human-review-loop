@@ -3,7 +3,7 @@
   import { layout } from './flow.ts';
   import type { Section } from './model.ts';
   import Picture from './Picture.svelte';
-  import { visit } from './view.svelte.ts';
+  import { follow } from './view.svelte.ts';
   let { s }: { s: Section } = $props();
   const m = layout(s); let width = $state(0), whole = $state(false);
   const room = $derived((width || m.w) / m.w), small = $derived(room < .76), z = $derived(Math.min(1, small ? (whole ? Math.max(.25, room) : .76) : room));
@@ -19,7 +19,7 @@
       {#each m.nodes as { node, x, y, w, h } (node.id)}
         {const pic = $derived(node.pic?.find((p) => p.src))}
         <button type="button" class={[`${node.kind}-step`, { isgood: !node.away && fine(node.item), issaid: !node.away && talked(node.item) }]} data-m={node.away ? null : node.item.id}
-          style:left="{x}px" style:top="{y}px" style:width="{w}px" style:height="{h}px" onclick={() => visit(node.item)}>{#if pic}<Picture p={pic} alt="" />{/if}{node.name}</button>
+          style:left="{x}px" style:top="{y}px" style:width="{w}px" style:height="{h}px" onclick={() => follow(node.item, null, 'the map')}>{#if pic}<Picture p={pic} alt="" />{/if}{node.name}</button>
       {/each}
       <svg width={m.w} height={m.h} aria-hidden="true">
         <defs><marker id="tip" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" /></marker></defs>

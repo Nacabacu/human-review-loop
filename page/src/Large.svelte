@@ -1,17 +1,22 @@
 <script lang="ts">
-  // One picture large, with numbered spots
+  // One picture large, with numbered spots, and the answer below it
   import { tick } from 'svelte';
-  import { allPins, set, type Pin } from './answers.svelte.ts';
-  import { allPics, isLong, items, media, oldPics, paired } from './model.ts';
-  import { closeLarge, large, step, view } from './view.svelte.ts';
+  import Again from './Again.svelte';
+  import { allPins, picked, reasons, said, set, spot, ticked, wrong, type Pin } from './answers.svelte.ts';
+  import { allPics, face, forTiles, isBefore, isLong, items, media, oldPics, paired, sides } from './model.ts';
+  import { closeLarge, large, listNow, step, talking, view } from './view.svelte.ts';
   let box: HTMLDialogElement, stage = $state<HTMLElement>();
-  const i = $derived(view.large ? items.get(view.large.id)! : null), n = $derived(view.large?.n ?? 0), now = $derived(i ? allPics(i) : []), list = $derived(i ? [...now, ...oldPics(i)] : []), old = $derived(n >= now.length), p = $derived(list[n]), label = $derived(p?.label || String(n + 1));
+  const i = $derived(view.large ? items.get(view.large.id)! : null), n = $derived(view.large?.n ?? 0), now = $derived(i ? allPics(i) : []), list = $derived(i ? [...now, ...oldPics(i)] : []), p = $derived(list[n]), old = $derived(n >= now.length || isBefore(p)), label = $derived(p?.label || String(n + 1));
   const groups = $derived(paired(list)), mine = $derived(groups.pairs.find((l) => l.some((x) => x.n === n)));
-  const here = $derived(i && !old ? allPins(i).map((q, k) => ({ q, k })).filter(({ q }) => q.p === label) : []);
+  const here = $derived(i && n < now.length ? allPins(i).map((q, k) => ({ q, k })).filter(({ q }) => q.p === label) : []);
+  // which answer of a question this picture belongs to
+  const option = $derived.by(() => { if (!i?.options || !p) return ''; const s = sides(i)?.list.find((x) => [...x.pics.values()].some((y) => y.n === n)); return s ? (s.k === 'Now' ? '' : s.k) : n >= (i.pics || []).length && i.options[p.label] ? p.label : ''; });
+  const row = $derived(!i || !view.section || view.section.trees ? [] : view.walk || listNow().filter((x) => face(x)?.src).map((x) => x.id)), place = $derived(i ? row.indexOf(i.id) : -1), saying = $derived(!!i && (talking.has(i.id) || !!said(i) || !!reasons(i).length || !!spot(i)));
   $effect(() => { if (view.large && !box.open) box.showModal(); else if (!view.large && box.open) box.close(); });
+  $effect(() => { void view.large?.id; box.scrollTop = 0; });
   // pixel art grows by whole steps. A drawing (SVG) often has no size of its own, and would be shown with none
-  let own = $state(0); const isSvg = $derived(!!p?.src && media[p.src]!.startsWith('data:image/svg'));
-  const width = $derived(!p?.src ? null : p.pixel && p.w ? Math.min(8, Math.max(1, Math.floor(Math.min(innerWidth * .8 / p.w, innerHeight * .6 / p.h!)))) * p.w + 'px' : isSvg && own ? Math.round(Math.min(innerWidth * .8, innerHeight * .66 * own)) + 'px' : null);
+  let own = $state(0); const isSvg = $derived(!!p?.src && media[p.src]!.startsWith('data:image/svg')), room = () => (innerWidth < 561 ? innerWidth : innerWidth * .8);
+  const width = $derived(!p?.src ? null : p.pixel && p.w ? Math.min(8, Math.max(1, Math.floor(Math.min(room() / p.w, innerHeight * .6 / p.h!)))) * p.w + 'px' : isSvg && own ? Math.round(Math.min(room(), innerHeight * .66 * own)) + 'px' : null);
   const loaded = (e: Event) => { const m = e.currentTarget as HTMLImageElement; own = m.naturalWidth / m.naturalHeight || 1; };
   const focus = async (k: number) => { await tick(); box.querySelectorAll<HTMLElement>('#pins textarea')[k]?.focus(); };
   function point(e: MouseEvent) {
@@ -23,11 +28,14 @@
   function keys(e: KeyboardEvent) {
     if (!i || (e.target as Element).tagName === 'TEXTAREA' || !/^Arrow(Left|Right)$/.test(e.key)) return; const d = e.key === 'ArrowRight' ? 1 : -1; if (list[n + d]) large(i, n + d); else step(d);
   }
+  // one by one, a yes leads on to the next thing
+  function good() { const x = i!, yes = !ticked(x); set('ok ' + x.id, yes ? x.print : ''); if (yes && view.walk) step(1); }
+  async function bad() { const x = i!; talking.add(x.id); if (x.tick) wrong(x); await tick(); box.querySelector('#answerbox')?.scrollIntoView({ block: 'nearest' }); }
 </script>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <dialog id="big" aria-labelledby="big-title" bind:this={box} onclick={(e) => { if (e.target === box) closeLarge(); }} onclose={() => { if (!box.open) closeLarge(); }} onkeydown={keys}>
   {#if i && p}
-    <header><button type="button" id="prev" onclick={() => step(-1)}>Previous</button><h3 id="big-title">{i.name}</h3><button type="button" id="following" onclick={() => step(1)}>Next</button><button type="button" id="shut" onclick={closeLarge}>Close</button></header>
+    <header><button type="button" id="prev" aria-label="Previous" onclick={() => step(-1)}><i aria-hidden="true">‹</i><span>Previous</span></button><h3 id="big-title">{i.name}</h3>{#if row.length > 1 && place >= 0}<small>{place + 1} of {row.length}</small>{/if}<button type="button" id="following" aria-label="Next" onclick={() => step(1)}><span>Next</span><i aria-hidden="true">›</i></button><button type="button" id="shut" onclick={closeLarge}>Close</button></header>
     <div id="views" class="chips">
       {#if groups.pairs.length + groups.rest.length > 1}
         {#each groups.pairs as l}<button type="button" aria-pressed={l === mine} onclick={() => large(i, (l.find((x) => x.p.tag === p.tag) || l.at(-1)!).n)}>{l[0]!.p.pair || 'The picture'}</button>{/each}
@@ -35,14 +43,20 @@
       {/if}
     </div>
     {#if mine && mine.length > 1}<div id="states" class="chips">{#each mine as { p: q, n: k }}<button type="button" aria-pressed={k === n} onclick={() => large(i, k)}>{q.tag}</button>{/each}</div>{/if}
-    <div class={{ long: isLong(p), old }} id="stage" bind:this={stage} onclick={point}>
+    <div class={{ long: isLong(p), old, high: !!p.w && p.w < p.h! }} id="stage" bind:this={stage} onclick={point}>
       {#key p.src}{#if p.src}<img src={media[p.src]} alt={i.name + (p.label ? ', ' + p.label : '')} class={p.pixel ? 'pixel' : null} style:background={p.back} style:width onload={loaded}>{:else}<span class="pic none"></span>{/if}{/key}
       {#each p.pins || [] as [x, y, n]}<i class="ring" style:left="{x}%" style:top="{y}%"><b>{n}</b></i>{/each}
       {#each here as { q }, k}<button type="button" class="pin" aria-label="Spot {k + 1}" style:left="{q.x}%" style:top="{q.y}%" onclick={() => focus(k)}>{k + 1}</button>{/each}
     </div>
-    <p id="aim">{old ? 'This is how it was then.' : p.src ? 'Click the picture to point at something.' : 'There is no picture.'}</p>
+    <p id="aim">{old ? 'This is how it was then.' : p.src ? 'Tap the picture to point at something.' : 'There is no picture.'}</p>
+    {#if view.section && forTiles(view.section) && (i.text || i.facts)}<p class="about">{i.text}{#each i.facts || [] as [k, v]} <span>{k} <b>{v}</b></span>{/each}</p>{/if}
     <div id="pins">
       {#each here as { q, k }, no (k)}<div><b>{no + 1}.</b><textarea rows="1" aria-label="Comment on spot {no + 1}" placeholder="What should change here?" value={q.t} oninput={(e) => write(k, e.currentTarget.value)}></textarea><button type="button" onclick={() => set('pins ' + i.id, allPins(i).filter((_, j) => j !== k))}>Remove</button></div>{/each}
     </div>
+    {#if saying && !old}<div class="say" id="answerbox"><Again {i} bare /></div>{/if}
+    {#if option || (!i.options && !old)}<footer>
+      {#if option}<button type="button" class="good" aria-pressed={picked(i) === option} onclick={() => set('pick ' + i.id, picked(i) === option ? '' : option + '|' + i.print)}>{picked(i) === option ? `✓ Your choice: ${option}` : `Choose ${option}`}</button>
+      {:else}{#if !saying}<button type="button" id="bad" onclick={bad}>{i.tick ? 'Not right' : 'Comment'}</button>{/if}{#if i.tick}<button type="button" id="fine" class="good" aria-pressed={ticked(i)} onclick={good}>{ticked(i) ? '✓ ' : ''}Looks good</button>{/if}{#if view.walk && saying}<button type="button" id="onward" onclick={() => step(1)}>Next</button>{/if}{/if}
+    </footer>{/if}
   {/if}
 </dialog>

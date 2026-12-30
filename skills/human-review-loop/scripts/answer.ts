@@ -71,6 +71,7 @@ export async function take(file: string, text: string): Promise<void> {
     }
     if (i && line.endsWith(`(${i.name})`)) { ask.name = i.name; ask.said[0] = line.slice(0, -i.name.length - 3); } // a name can have brackets of its own
     if (was) { ask.since = was[1].since ?? was[0].round; ask.name = was[1].name || ask.name; close(k, 'asked again'); }
+    if (i?.why && ask.decided) { ask.why = i.why; if (i.advice) ask.advice = i.advice; } // the question leaves the page, and its reason would leave with it
     if (i) { ask.was = keep(i, media, base); ask.mark = mark(i, media); }
     if (yes[k]) { ask.approved = yes[k]; delete yes[k]; } // a comment is stronger than an old yes. The approved state stays here, in case it should come back
     fresh.push(ask);

@@ -18,7 +18,7 @@
 
 ## Part and section
 
-A part is one entry in the menu: `id`, `name`, `group` (heading in the menu), `say` (one line about it), and either `items` or `sections`. Sections are tabs inside a part, each with `id`, `name`, `intro` and `items`. Use them for more than about 40 things. A part can also have `holds`: see [What is missing](#what-is-missing).
+A part is one entry in the menu: `id`, `name`, `group` (heading in the menu), `say` (one line about it), and either `items` or `sections`. Sections are inside a part, each with `id`, `name`, `intro` and `items`. Use them for more than about 40 things. Up to six show as tabs, more as a list with a search. A part can also have `holds`: see [What is missing](#what-is-missing).
 
 These work on a section, or on a part without sections:
 
@@ -40,7 +40,7 @@ Every item gets a Comment button. Only `id` and `name` are required (in a table:
 | `id` | Letters, digits and `. _ - + ~`. Unique on the page, and the same for ever. It is shown at the right of the item, so a text may say "see G2": the page shows the name of that thing instead, and a click says what it is or what was decided, and leads there and back. Works for ids with a digit (`G2`, `level-3`) or a capital and a hyphen (`C-gull`), not inside documents that come from a `file`. For anything older, say in words what it was, or use `past` |
 | `name`, `name2` | Title, and the title in the second language |
 | `text`, `text2`, `md` | One line; the same in the second language; or Markdown |
-| `pics` | `[{"label": "Before", "src": "a.png"}, …]`. `"src": null` shows black. `"pixel": true` keeps pixel art sharp. `"back": "#efe6d2"` is the color behind a transparent picture. Click for large, click again to point at a spot |
+| `pics` | `[{"label": "Before", "src": "a.png"}, …]`. `"src": null` shows black. `"pixel": true` keeps pixel art sharp. `"back": "#efe6d2"` is the color behind a transparent picture. Click for large, click again to point at a spot. For designs that belong in the same place, name the design before a colon: `"Now: List"`, `"A: List"`, `"B: List"`, and the same for each other state (`"A: Empty"`). The person then switches between them on the same spot |
 | `videos`, `sounds` | `[{"label": "Play", "src": "hop.wav"}]`. `"loop": true` for music. A film of 3 to 15 seconds is enough for one action (`films` in `scripts/shots.ts` and `scripts/phone.ts` makes them). Two films labeled "Before" and "After" stand side by side, with one button that plays both. With more than two, give those that belong together the same `"pair": "The card turns"`. No film? `"src": null` with `why` |
 | `facts` | `[["Cost", 3], ["Health", 5]]` |
 | `colors` | A palette: `[["Sea", "#2b7fa3"], ["Sand", "#ffe27a"]]`. Read it from the theme file, do not pick it from a screenshot |
@@ -119,6 +119,10 @@ A text is easier to judge on its screen. `scripts/shots.ts` writes beside its pi
 
 From the project's own tests, write the same file: `[{"pic": "phone/pay.png", "name": "Pay", "words": ["Pay now", "Total"], "at": [[5, 80, 90, 6], [5, 40, 20, 3]]}]`, with paths from that file. `at` is the place of each word on the picture, in percent: left, top, width, height. Without it there are no frames. In a Playwright test, take both from the page while it has the size of the picture (`WORDS` in `scripts/shots.ts` shows how). For apps in a simulator, write `words` from what you see, or do it yourself: `pics` and `head` on the first row of each picture, and `"at": [5, 80, 90, 6]` on every row that has a place there. Never paint frames or numbers into the picture: they can't light up, and every moved text would count as a changed picture.
 
+The person can write the right text themselves with **Correct it**. Their answer then says `→ Español: "old" → "new"`: put in the new text exactly as written.
+
+**Many small pictures.** More than eight things with a picture and a `tick` in one section stand as small pictures. The person taps what is wrong, and says yes to the rest at once, or looks at them one by one.
+
 ## What is no longer on the page
 
 A text may name something older, such as a question from before the first page. Say once what it was, and its name stands in the text, with the rest behind a click:
@@ -139,7 +143,8 @@ The builder stops at a code that nothing explains when the page counts in the sa
 
 From the second round on (`scripts/answer.ts` saved an answer), nothing of this is written in the content:
 
-- **Look here first**, a part in front of the others: what was approved and has changed since, then what was asked for: the last comment, what was done, and the old picture beside the new one. A ring with a number stands where the person pointed, and a tall picture shows only that part, large enough to see. The rounds before are folded under "Earlier", each with its picture, and a long text and other pictures under "More about this".
+- **The start page**: what waits for the person, one line for each kind, and one button that begins. Below it, everything to look up.
+- **Your turn**, four pages in the menu, each only when it has something: *Questions*, *Done for you* (what was asked for: the last comment, what was done, and the old picture beside the new one), *Changed again* (approved, and different since) and *New to look at* (has a `tick`, and nobody has said anything yet). A ring with a number stands where the person pointed, and a tall picture shows only that part. The rounds before are folded under "Earlier", and a long text and other pictures under "More about this". The same things also stand in their own parts.
 - An approved thing that is unchanged loses its tick, gets the tag "Your yes, …" and is folded away in its part. It is counted.
 - **Decisions**, a list of every question that was answered on these pages: the answer, what became of it, and when. It is a part of its own in the last group to look up. If the content has a part with the id `decisions`, the list becomes its first tab.
 - An approved thing that is missing from the content comes back with its old picture, so that the person can say whether that is right.
