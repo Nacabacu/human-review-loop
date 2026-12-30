@@ -135,7 +135,7 @@ Say what is on it in a few lines and how many things wait for an answer. **Alway
 node SKILL/scripts/serve.ts review/content.json --open
 ```
 
-It prints an address that only this computer can open, waits until the person presses **Send**, saves the answer as the next round, prints it, and ends. Give the person that address, whole.
+It prints an address that only this computer can open, waits until the person presses **Send**, saves the answer as the next round, prints it, and ends. Give the person that address, whole: with it the page has **Send**. Without the part after `?` it still opens, and has **Copy all** instead.
 
 - **Your tool wakes you when a command ends** (Claude Code: run it in the background): start it, give the address, end your turn. When it ends, go on with [When the answer comes back](#when-the-answer-comes-back). The round is saved already.
 - **It does not** (Codex and most others): either wait in the foreground, with `--minutes 9` if your commands have a time limit, and run it again when nothing was sent, or end your turn and ask the person to write "sent" here. Then run it once more: it finds what was sent.

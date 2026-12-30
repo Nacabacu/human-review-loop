@@ -6,7 +6,7 @@
 //   node serve.ts review/content.json --stop       ends the server, and every command that waits for it. It also ends by itself after 12 hours without anybody
 // Start it in the background if your tool wakes you when a command ends. Build the page first, and leave the server alone between rounds:
 // an open page shows the next round by itself after build.ts. What the person writes is kept in review/.live/ while they write.
-// Only this computer can reach the page, and only with the key in the address. Nothing is sent anywhere else.
+// Only this computer can reach the page. With the key in the address it has Send. Without it, it is the same page with Copy, and it sees no draft. Nothing is sent anywhere else.
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -23,8 +23,9 @@ const places = (content: string) => { const base = dirname(resolve(content)), li
 type Places = ReturnType<typeof places>;
 
 // ---- the server
-/** The page, with the draft that the project keeps. Its answers go to this server and not to the clipboard. */
-function pageOf(at: Places): string {
+/** The page. Who came with the key gets the draft that the project keeps, and Send. Anybody else on this computer gets what the file has: Copy. */
+function pageOf(at: Places, known: boolean): string {
+  if (!known) return readFileSync(at.page, 'utf8');
   let draft: unknown = null; try { draft = JSON.parse(readFileSync(at.draft, 'utf8')); } catch { /* none yet */ }
   const live = `<script type="application/json" id="live">${JSON.stringify({ draft }).replace(/</g, '\\u003c')}</script>\n`, data = '<script type="application/json" id="data">';
   return readFileSync(at.page, 'utf8').replace(data, () => live + data);
@@ -54,13 +55,13 @@ async function serve(content: string, port: number): Promise<void> {
     const say = (code: number, text = '', type = 'text/plain') => { r.writeHead(code, { 'content-type': type + '; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' }).end(text); };
     // another website must not reach this through the person's browser: the name must be ours, and so must the page that asks
     if (!own.includes(q.headers.host || '') || (q.headers.origin && !own.some((h) => q.headers.origin === 'http://' + h))) return say(403, 'not from here');
-    if (url.pathname === '/' && right(url.searchParams.get('key') || undefined)) { r.writeHead(302, { location: '/', 'set-cookie': `${cookie}=${key}; HttpOnly; SameSite=Strict; Path=/`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }).end(); return; }
-    if (!right(mine) && !right(q.headers['x-key'] as string | undefined)) return say(403, 'This page needs the whole address that your agent gave you.');
-    seen = Date.now(); const what = `${q.method} ${url.pathname}`;
+    if (url.pathname === '/' && right(url.searchParams.get('key') || undefined)) { r.writeHead(302, { location: '/', 'set-cookie': `${cookie}=${key}; HttpOnly; SameSite=Lax; Path=/`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }).end(); return; }
+    const known = right(mine) || right(q.headers['x-key'] as string | undefined), what = `${q.method} ${url.pathname}`; if (!known && what !== 'GET /') return say(403, 'not from here');
+    seen = Date.now();
     try {
       if (what === 'GET /') {
         if (!existsSync(at.page)) return say(404, 'The page is not built yet.');
-        r.setHeader('content-security-policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"); return say(200, pageOf(at), 'text/html');
+        r.setHeader('content-security-policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"); return say(200, pageOf(at, known), 'text/html');
       }
       if (what === 'GET /-/events') { r.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' }).write(': hello\n\n'); pages.add(r); r.on('close', () => pages.delete(r)); return; }
       if (what === 'GET /-/wait') { r.writeHead(200, { 'cache-control': 'no-store' }).write(' '); waiting.add(r); r.on('close', () => waiting.delete(r)); if (unread(at).length) r.end('sent'); return; }
