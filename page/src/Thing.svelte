@@ -6,7 +6,8 @@
   import News from './News.svelte';
   import Pictures from './Pictures.svelte';
   import Question from './Question.svelte';
-  import { talking, view, visit } from './view.svelte.ts';
+  import Words from './Words.svelte';
+  import { codesIn, talking, view, visit } from './view.svelte.ts';
   // which: the name of its generation, when it stands beside its tree. The pictures come first there
   let { i, which = '' }: { i: Item; which?: string } = $props();
   const saying = $derived(talking.has(i.id) || !!said(i) || !!topics(i).length), note = $derived([i.tag, !i.auto && !i.options && i.id.length < 20 && i.id].filter(Boolean).join(' · ')), was = $derived(sent(i));
@@ -19,10 +20,10 @@
   <div class="top"><h3>{i.options ? i.id + '. ' : ''}{i.name}</h3><small>{note}</small>{#if i.name2}<div class="second" lang={D.lang2}>{i.name2}</div>{/if}</div>
   {#if which && i.pics}<Pictures {i} list={i.pics} />{/if}
   <News {i} />
-  {#if i.cells}<dl class="facts">{#each i.cells.slice(1) as c, n}<div><dt>{i.section.cols![n + 1]}</dt><dd lang={i.section.colLangs?.[n + 1]}>{c}</dd></div>{/each}</dl>{/if}
-  {#if i.text}<p>{i.text}</p>{/if}
-  {#if i.text2}<p lang={D.lang2}>{i.text2}</p>{/if}
-  {#if i.html}<div class="doc">{@html i.html}</div>{/if}
+  {#if i.cells}<dl class="facts">{#each i.cells.slice(1) as c, n}<div><dt>{i.section.cols![n + 1]}</dt><dd lang={i.section.colLangs?.[n + 1]}><Words t={c} of={i.id} /></dd></div>{/each}</dl>{/if}
+  {#if i.text}<p><Words t={i.text} of={i.id} /></p>{/if}
+  {#if i.text2}<p lang={D.lang2}><Words t={i.text2} of={i.id} /></p>{/if}
+  {#if i.html}<div class="doc" {@attach codesIn(i)}>{@html i.html}</div>{/if}
   {#if !which && i.pics}<Pictures {i} list={i.pics} />{/if}
   {#each i.videos || [] as v}
     <figure><!-- svelte-ignore a11y_media_has_caption --><video src={media[v.src]} controls muted loop playsinline preload="metadata" aria-label={v.label || i.name}></video>{#if v.label}<figcaption>{v.label}</figcaption>{/if}</figure>
@@ -41,7 +42,7 @@
   {#if i.links}<div class="links">{#each i.links as l}<a href={l.href} target="_blank" rel="noreferrer" onclick={(e) => follow(e, l.href)}>{l.label}</a>{/each}</div>{/if}
   {#if i.next?.length}<div class="exits">Leads to {#each i.next as n}<button type="button" onclick={() => visit(items.get(n.to))}>{n.label ? n.label + ' ' : ''}→ {items.get(n.to)!.name}</button>{/each}</div>{/if}
   {#if i.options}<Question {i} />{/if}
-  {#if i.why}<p class="why">{i.why}</p>{/if}
+  {#if i.why}<p class="why"><Words t={i.why} of={i.id} /></p>{/if}
   <Actions {i} {saying} />
   {#if was}<p class="sent"><b>Sent.</b> {was}</p>{/if}
   <Comment {i} {saying} />

@@ -3,10 +3,11 @@
   import Left from './Left.svelte';
   import { D, groups, live, round, waits } from './model.ts';
   import { open } from './view.svelte.ts';
+  import Words from './Words.svelte';
   const how = live ? 'Comment on anything, then press Send. Your agent gets all of it at once, and this page changes when the next round is ready.' : 'Comment on anything. All you touch lands in the text at the bottom: press Copy all, paste it into the chat, then press Clear.';
 </script>
 <h1>{D.title}</h1>
-<p class="intro">{D.intro || how}</p>
+<p class="intro"><Words t={D.intro || how} /></p>
 {#if D.news}<p class={['news', { lost: round?.sections[0]!.lost }]}><b>Round {D.round}.</b> {D.news}</p>{/if}
 {#each groups as g}
   <h2>{g}</h2>

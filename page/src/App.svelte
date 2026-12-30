@@ -3,6 +3,7 @@
   import Large from './Large.svelte';
   import Menu from './Menu.svelte';
   import PartPage from './PartPage.svelte';
+  import Peek from './Peek.svelte';
   import StartPage from './StartPage.svelte';
   import { view } from './view.svelte.ts';
 </script>
@@ -12,3 +13,4 @@
 </div>
 <Bar />
 <Large />
+<Peek />

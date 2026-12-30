@@ -27,11 +27,34 @@ export const itemsOf = (p: Part): Item[] => p.sections.flatMap((s) => s.items);
 export const asks = (i: Item): boolean => !!(i.options || i.tick);
 export const waits = (p: Part): boolean => itemsOf(p).some(asks);
 
+// ---- codes in texts
+/** An answered question lives on in the list of decisions. Its code there is still the one the person knows. */
+export const codeOf = (i: Item): string => i.id.replace(/^decided-/, '');
+const named = (code: string): Item | undefined => { const i = items.get(code); return i?.options ? i : items.get('decided-' + code) || i; };
+/** Only what looks like a code: D3, C-gull, level-2. An id such as "crab" is also a word. */
+const isCode = (w: string) => (/\p{L}/u.test(w) && /\d/.test(w)) || /^[A-Z][^-]*-/.test(w);
+/** A text in pieces: words, and the things whose code stands between them. */
+export function inWords(t: unknown, of = ''): (string | { code: string; i: Item })[] {
+  const text = String(t ?? ''), out: (string | { code: string; i: Item })[] = []; let done = 0;
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_/#.@-])[A-Za-z0-9][\p{L}\p{N}_.\-+~]*/gu)) {
+    const code = m[0].replace(/[.\-+~]+$/, ''), i = code !== of && isCode(code) ? named(code) : undefined; if (!i || i.id === of) continue;
+    out.push(text.slice(done, m.index), { code, i }); done = m.index + code.length;
+  }
+  return [...out, text.slice(done)];
+}
+
 // ---- pictures
 export const shape = (p: Pic): number => (p.w && p.h ? p.w / p.h : 1);
 export const isLong = (p: Pic): boolean => !!p.w && p.h! / p.w > 2.4;
 export const allPics = (i: Item): Pic[] => [...(i.pics || []), ...Object.entries(i.options || {}).filter(([, o]) => o.pic).map(([k, o]) => ({ ...o.pic!, label: k }))];
 export const face = (i: Item): Pic | undefined => i.pics?.findLast((p) => p.now) || i.pics?.findLast((p) => p.src);
+type Placed = { p: Pic; n: number };
+/** The old and the new state of a picture belong together. The others follow. n: the place in the whole list. */
+export function paired(list: Pic[]): { pairs: Placed[][]; rest: Placed[] } {
+  const pairs = new Map<string, Placed[]>(), rest: Placed[] = [];
+  list.forEach((p, n) => { if (p.pair === undefined) rest.push({ p, n }); else pairs.set(p.pair, [...(pairs.get(p.pair) || []), { p, n }]); });
+  return { pairs: [...pairs.values()], rest };
+}
 export const squeeze = (t: string, n = 150): string => { t = t.replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n) + '…' : t; };
 
 // ---- family trees

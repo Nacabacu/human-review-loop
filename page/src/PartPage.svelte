@@ -7,6 +7,7 @@
   import Rows from './Rows.svelte';
   import Thing from './Thing.svelte';
   import Tree from './Tree.svelte';
+  import Words from './Words.svelte';
   import { canAsk, filter, filterOf, listNow, open, shown, treesNow, view } from './view.svelte.ts';
   let { part, s }: { part: Part; s: Section } = $props();
   const f = filterOf(s), first = !!s.refs, list = listNow(), trees = treesNow(), { yes, fold } = shown(s), foldable = yes.length && f.see === 'all' && !f.tag;
@@ -14,9 +15,9 @@
   const see: ['all' | 'open' | 'said', string][] = [['all', 'All'], ...(canAsk(s) ? [['open', 'Not looked at'] as ['open', string]] : []), ['said', 'My comments']];
 </script>
 <h1>{part.name}</h1>
-{#if first ? D.news : part.say}<p class="intro">{first ? D.news : part.say}</p>{/if}
+{#if first ? D.news : part.say}<p class="intro"><Words t={first ? D.news : part.say} /></p>{/if}
 {#if part.sections.length > 1}<Chips list={part.sections.map((x) => [x.id, x.name])} now={s.id} pick={(k) => open(part, part.sections.find((x) => x.id === k))} />{/if}
-{#if s.intro}<p class="intro">{s.intro}</p>{/if}
+{#if s.intro}<p class="intro"><Words t={s.intro} /></p>{/if}
 {#if s.flow}<Flow {s} />{/if}
 {#if s.trees && many}<input type="search" id="findtree" class="findtree" placeholder="Find a name in the trees" aria-label="Find a name in the trees" value={f.find || ''} oninput={(e) => { const at = e.currentTarget.selectionStart; filter(s, { find: e.currentTarget.value, with: '' }); (document.getElementById('findtree') as HTMLInputElement).setSelectionRange(at, at); }}>{/if}
 {#if tags.length > 1 && !first}<Chips list={[['', 'Everything'], ...tags.map((t): [string, string] => [t, t])]} now={f.tag} pick={(tag) => filter(s, { tag })} />{/if}

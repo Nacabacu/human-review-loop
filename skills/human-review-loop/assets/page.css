@@ -66,6 +66,16 @@ article>p{margin:6px 0 0;max-width:72ch}
 .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--min,280px)),1fr));gap:12px;margin-top:12px;align-items:start}
 .pics button{padding:0;border:0;text-align:left;color:var(--soft);font-size:14px;min-height:0}
 .pics.two{grid-template-columns:1fr 1fr}.pics.upright{grid-template-columns:repeat(auto-fit,minmax(130px,240px))}.upright .pic img,.upright .none{max-height:none}
+/* the old and the new state of a picture, always side by side and named in the same way */
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px 20px;margin-top:14px;align-items:start}
+.pair{min-width:0;max-width:820px}.pair.tall{max-width:500px}.pair h4{margin:0 0 6px;font:700 16px/1.3 var(--head)}
+.pair>div{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.pair button{padding:0;border:0;text-align:left;color:var(--soft);font-size:14px;min-height:0;border-radius:8px}
+.tag{display:block;width:fit-content;margin-bottom:6px;padding:2px 9px;border-radius:12px;background:color-mix(in srgb,var(--soft) 16%,transparent);color:var(--ink);font-size:13px;line-height:1.5}
+/* not green: that means approved, and the new state may be worse */
+.now .tag{background:var(--ink);color:var(--card)}.now .pic{outline:2px solid var(--ink);outline-offset:-1px}
+.pair.tall .pic img,.pair.tall .none{max-height:none}
+.pairs+.pics{margin-top:18px}
 .headrow .pics:not(.upright){grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),400px))}.headrow .pics button{font-weight:600}
 .pic{display:block;position:relative;width:100%;border-radius:8px;overflow:hidden;margin-bottom:4px;outline:1px solid var(--line);outline-offset:-1px}
 .pic img{display:block;width:100%;height:auto;max-height:440px;object-fit:contain}
@@ -93,6 +103,14 @@ video{display:block;max-width:100%;max-height:520px;border-radius:8px;background
 .say .old,.old{margin:0 0 8px;font-size:14px;color:var(--said)}.old button{min-height:32px;padding:2px 10px;font-size:14px;margin-left:6px;color:var(--ink)}
 .sent{margin:10px 0 0;color:var(--soft);font-size:15px;white-space:pre-line}.sent b{color:var(--good)}
 .spots{margin:10px 0 0;padding:0 0 0 22px;font-size:15px;color:var(--soft)}
+
+/* the code of another thing inside a text, and what it stands for */
+.ref{display:inline;min-height:0;padding:1px 7px;border-radius:6px;font-size:.94em;line-height:inherit;text-align:left;background:color-mix(in srgb,var(--accent) 10%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ref b{font-weight:700;color:var(--soft);font-variant-numeric:tabular-nums}
+.code{display:block;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+#peek{position:fixed;inset:auto;margin:0;width:min(400px,calc(100vw - 24px));max-height:70dvh;overflow:auto;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);box-shadow:0 8px 30px #0006}
+#peek p{margin:6px 0 0}#peek .where{margin:0 0 2px;color:var(--soft);font-size:14px}#peek .pic{margin-top:10px}#peek .pic img{max-height:200px}
+#peek dl{margin:8px 0 0;display:grid;gap:6px}#peek dt{color:var(--soft);font-size:14px}#peek dd{margin:0}#peek dd b{color:var(--soft)}
 
 /* what happened since the last round */
 .news{margin:10px 0 0;padding:10px 14px;max-width:72ch;border-left:4px solid var(--good);border-radius:4px 8px 8px 4px;background:color-mix(in srgb,var(--good) 9%,transparent)}
@@ -178,7 +196,7 @@ dialog::backdrop{background:#000b}
 #sure [value=yes]{background:var(--said);border-color:var(--said);color:var(--on-mark)}
 #big{width:96vw;max-width:1400px;max-height:96dvh;overflow:auto}
 #big header{display:flex;gap:10px;align-items:center;margin-bottom:12px}#big header h3{flex:1;text-align:center}
-#views{justify-content:center}
+#views,#states{justify-content:center}
 #stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;cursor:crosshair}
 #stage img{display:block;max-width:100%;max-height:66dvh;border-radius:6px}
 #stage.long img{max-height:none}

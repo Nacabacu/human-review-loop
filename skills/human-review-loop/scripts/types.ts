@@ -1,5 +1,7 @@
 // The shapes that the scripts and the page share. What each field means is in references/format.md.
-export type Pic = { label: string; src: string | null; pixel?: number; back?: string; w?: number; h?: number; clear?: number; now?: number };
+export type Pic = { label: string; src: string | null; pixel?: number; back?: string; w?: number; h?: number; clear?: number; now?: number;
+  /** The old and the new state of one picture: what both show ('' when there is only one), and which of the two this is. */
+  pair?: string; tag?: string };
 export type Clip = { label?: string; src: string; loop?: boolean };
 export type Option = { text: string; pic?: Pic };
 export type Way = { to: string; label?: string };

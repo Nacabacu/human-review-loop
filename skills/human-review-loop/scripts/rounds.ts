@@ -94,9 +94,9 @@ function sideBySide(i: Item, old: Snapshot, label: string, media: Media, base: s
   const changed = new Set(p.map(([, n]) => n.sha)), used = new Set<string>(), front: Pic[] = [];
   for (const [o, n] of p) {
     const q = i.pics.find((x) => x.src && x.label === n.label); if (!q) continue;
-    const more = p.length > 1 ? n.label + ': ' : '';
-    if (o) { used.add(o.sha); front.push({ ...(o.pixel ? { pixel: 1 } : {}), label: more + label, src: existsSync(join(base, o.file)) ? media.add(o.file, i.id) : null }); }
-    front.push({ ...q, label: more ? more + 'now' : 'Now', now: 1 });
+    const more = p.length > 1 ? n.label + ': ' : '', pair = p.length > 1 ? n.label : '';
+    if (o) { used.add(o.sha); front.push({ ...(o.pixel ? { pixel: 1 } : {}), label: more + label, pair, tag: label, src: existsSync(join(base, o.file)) ? media.add(o.file, i.id) : null }); }
+    front.push({ ...q, label: more ? more + 'now' : 'Now', pair, tag: 'Now', now: 1 });
   }
   const names = new Set(front.map((x) => x.label)), rest = i.pics.filter((x) => x.src && !used.has(media.sha(x.src)) && !changed.has(media.sha(x.src)) && !names.has(x.label));
   i.pics = [...front, ...rest]; return true;
@@ -183,6 +183,15 @@ export async function putOnPage(parts: Part[], media: Media, base: string, warni
     sections: [{ id: 'all', name: 'Look here first', items: extra, refs: [...first, ...asked], lost: first.length }],
   });
   return { round: (done.at(-1)?.round || 0) + 1, news: said.join(' '), marks: Object.fromEntries([...now].filter(([k]) => here.get(k)!.tick)) };
+}
+
+/** A code such as I1 means nothing to a person when the page has no such thing. */
+export function strangers(parts: Part[]): string[] {
+  const all = itemsOf(parts), known = new Set(all.flatMap((i) => [i.id, i.id.replace(/^decided-/, '')]));
+  return all.flatMap((i) => {
+    const text = [i.text, i.text2, i.why, asksFor(i) && !i.auto && i.html?.replace(/<(pre|code)>.*?<\/\1>|<[^>]+>/gs, ' '), i.lost?.why, ...(i.said || []).map((s) => s.did), ...Object.values(i.options || {}).map((o) => o.text)].filter(Boolean).join(' ');
+    const codes = [...new Set([...text.matchAll(/(?<![\p{L}\p{N}_/#.@-])[A-Z]{1,2}\d+(?![\p{L}\p{N}_]|[-.]\p{N})/gu)].map((m) => m[0]))].filter((c) => !known.has(c)); return codes.length ? [`${i.id} (${codes.join(', ')})`] : [];
+  });
 }
 
 /** The last ten pages. An answer names its page, so a yes to an old page is not taken for a yes to the new one. */

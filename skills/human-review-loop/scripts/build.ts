@@ -10,7 +10,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { escape, moment, readContent, sha, start, Stop, writeSafely } from './common.ts';
 import { Content } from './content.ts';
-import { itemsOf, putOnPage, remember, type Answered } from './rounds.ts';
+import { itemsOf, putOnPage, remember, strangers, type Answered } from './rounds.ts';
 import type { PageData } from './types.ts';
 
 const ASSETS = join(import.meta.dirname, '../assets'), HELP = readFileSync(import.meta.filename, 'utf8').split('\n').slice(1, 7).map((l) => l.slice(3)).join('\n');
@@ -29,6 +29,7 @@ export async function build(file: string, { out, check = false }: { out?: string
   c.ledger(!errors.length && !check);
   try {
     const now: Answered = errors.length ? { round: 1, news: '', marks: {} } : await putOnPage(parts, media, base, warnings);
+    const odd = errors.length ? [] : strangers(parts); if (odd.length) warnings.push(`codes in texts that are not on this page: ${odd.slice(0, 8).join('; ')}${odd.length > 8 ? ` and ${odd.length - 8} more` : ''}. If one means a question or a thing from somewhere else, say in words what it was`);
     for (const w of warnings) console.log('look at:', w);
     if (errors.length) { console.log(errors.map((e) => 'WRONG: ' + e).join('\n')); throw new Stop('The page was not built'); }
     const n = itemsOf(parts).length;

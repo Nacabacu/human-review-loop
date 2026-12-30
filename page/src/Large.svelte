@@ -2,10 +2,11 @@
   // One picture large, with numbered spots
   import { tick } from 'svelte';
   import { allPins, set, type Pin } from './answers.svelte.ts';
-  import { allPics, isLong, items, media } from './model.ts';
+  import { allPics, isLong, items, media, paired } from './model.ts';
   import { closeLarge, large, step, view } from './view.svelte.ts';
   let box: HTMLDialogElement, stage = $state<HTMLElement>();
   const i = $derived(view.large ? items.get(view.large.id)! : null), n = $derived(view.large?.n ?? 0), list = $derived(i ? allPics(i) : []), p = $derived(list[n]), label = $derived(p?.label || String(n + 1));
+  const groups = $derived(paired(list)), mine = $derived(groups.pairs.find((l) => l.some((x) => x.n === n)));
   const here = $derived(i ? allPins(i).map((q, k) => ({ q, k })).filter(({ q }) => q.p === label) : []);
   $effect(() => { if (view.large && !box.open) box.showModal(); else if (!view.large && box.open) box.close(); });
   // pixel art grows by whole steps. A drawing (SVG) often has no size of its own, and would be shown with none
@@ -27,7 +28,13 @@
 <dialog id="big" aria-labelledby="big-title" bind:this={box} onclick={(e) => { if (e.target === box) closeLarge(); }} onclose={closeLarge} onkeydown={keys}>
   {#if i && p}
     <header><button type="button" id="prev" onclick={() => step(-1)}>Previous</button><h3 id="big-title">{i.name}</h3><button type="button" id="following" onclick={() => step(1)}>Next</button><button type="button" id="shut" onclick={closeLarge}>Close</button></header>
-    <div id="views" class="chips">{#if list.length > 1}{#each list as q, k}<button type="button" aria-pressed={k === n} onclick={() => large(i, k)}>{q.label || k + 1}</button>{/each}{/if}</div>
+    <div id="views" class="chips">
+      {#if groups.pairs.length + groups.rest.length > 1}
+        {#each groups.pairs as l}<button type="button" aria-pressed={l === mine} onclick={() => large(i, (l.find((x) => x.p.tag === p.tag) || l.at(-1)!).n)}>{l[0]!.p.pair || 'The picture'}</button>{/each}
+        {#each groups.rest as { p: q, n: k }}<button type="button" aria-pressed={k === n} onclick={() => large(i, k)}>{q.label || k + 1}</button>{/each}
+      {/if}
+    </div>
+    {#if mine && mine.length > 1}<div id="states" class="chips">{#each mine as { p: q, n: k }}<button type="button" aria-pressed={k === n} onclick={() => large(i, k)}>{q.tag}</button>{/each}</div>{/if}
     <div class={{ long: isLong(p) }} id="stage" bind:this={stage} onclick={point}>
       {#key p.src}{#if p.src}<img src={media[p.src]} alt={i.name + (p.label ? ', ' + p.label : '')} class={p.pixel ? 'pixel' : null} style:background={p.back} style:width onload={loaded}>{:else}<span class="pic none"></span>{/if}{/key}
       {#each here as { q }, k}<button type="button" class="pin" aria-label="Spot {k + 1}" style:left="{q.x}%" style:top="{q.y}%" onclick={() => focus(k)}>{k + 1}</button>{/each}
