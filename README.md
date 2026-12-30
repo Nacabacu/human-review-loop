@@ -225,7 +225,7 @@ Your agent writes what you should see into `review/content.json`, and a script t
 
 Everything is TypeScript. Node runs the scripts as they are. The page is made with [Svelte](https://svelte.dev), and its finished form is in the skill, so you don't need Svelte to use it. To change the page: `npm install`, edit `page/src`, then `npm run page`.
 
-`npm test` runs all tests in a few minutes. They run on macOS and Linux for every pull request, and have not run on Windows yet. The skill was made with Claude Code. Installing was also tried for Codex, Cursor, Gemini CLI, GitHub Copilot and OpenCode, but the skill has not been used in them yet. If something doesn't work in yours, please open an issue.
+`npm test` runs all tests in a few minutes. Nothing runs them for you, so run them before you open a pull request. They have passed on macOS and Linux, and have not run on Windows yet. The skill was made with Claude Code. Installing was also tried for Codex, Cursor, Gemini CLI, GitHub Copilot and OpenCode, but the skill has not been used in them yet. If something doesn't work in yours, please open an issue.
 
 Changes come as pull requests. [`AGENTS.md`](AGENTS.md) says how, for people and for agents.
 
