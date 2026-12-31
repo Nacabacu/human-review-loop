@@ -59,7 +59,7 @@ Say it in your own words. For example:
 | "I have an idea for a game about soup. Set up human review" | The idea, a plan, the open questions with a recommendation for each, and first drafts of the screens. The page grows with the project |
 | "Let me review all the screens before we go on" | Every screen, to tick or comment on |
 | "Let me check every text" | The texts on a picture of their screen, one after the other. Say yes, or write the right one yourself |
-| "Show me before and after" | Old and new, side by side |
+| "Show me before and after" | Old and new, side by side. Large, one changes into the other in the same place |
 | "Film how the card flips, before and after" | Both films side by side. One button plays them together, also slowly |
 | "Which of these three designs?" | Pictures to choose from. Or all of them in the same place, to switch between |
 

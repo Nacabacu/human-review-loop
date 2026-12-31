@@ -18,7 +18,7 @@
 - `shots.ts` takes a list of addresses, sizes and light or dark. `run` brings a page into its state: click, type, open the menu. `full` takes the whole page.
 - `shots.ts` names pages that are wider than their window. That is nearly always a fault on phones.
 - One item for each page and size, with two pictures (before, after), so that a tick means one thing. The booking page on a phone is its own item.
-- For before and after, run the old version beside the new one (`git worktree add`, another port) with the same data, so that only your change differs.
+- For before and after, run the old version beside the new one (`git worktree add`, another port) with the same data, window, clock and scroll position, so that only your change differs.
 - A static site needs no server: `url` may be a path to a file, with `?…` too.
 - Use fixed test data and stop animations. Otherwise every new picture looks changed, and ticks are lost.
 - A `links` entry to the running page lets the person try it. Say that it needs the server.

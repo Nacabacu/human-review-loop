@@ -7,6 +7,7 @@ import { chapters, markdown } from './markdown.ts';
 import { Media } from './media.ts';
 import { charts } from './mermaid.ts';
 import { SUBJECTS } from './missing.ts';
+import { isPng } from './png.ts';
 import type { Clip, Item, Option, Part, Past, Pic, Section, Tree } from './types.ts';
 
 const words = (t: string) => new Set(t.split(' '));
@@ -16,6 +17,12 @@ const MOTION = /\b(animat\w*|transitions?|motion|wobbl\w*|bounc\w*|slid(es?|ing)
 function beforeAndAfter(l: Clip[]): void {
   const old = (c: Clip) => /^(before|old|today)$/i.test(c.label || ''), now = (c: Clip) => /^(after|new)$/i.test(c.label || ''), was = (c: Clip) => old(c) || /^now$/i.test(c.label || '');
   if (l.length === 2 && l.every((c) => c.pair === undefined) && ((was(l[0]!) && now(l[1]!)) || (old(l[0]!) && /^now$/i.test(l[1]!.label || '')))) for (const c of l) c.pair = '';
+}
+/** Pictures called "Before: Cart" and "After: Cart", or only "Before" and "After", belong together too. Whoever wrote "pair" has said it already. */
+function pairPictures(l: Pic[], own: any[]): void {
+  l.forEach((p, n) => { const o = own[n]; if (o && typeof o === 'object' && o.pair !== undefined) Object.assign(p, { pair: String(o.pair), tag: o.tag || p.label, ...(o.now ? { now: 1 } : {}) }); });
+  const parts = (p: Pic) => p.label.match(/^(before|after)(?:\s*:\s*(.+))?$/i), all = l.filter((p) => p.pair === undefined && parts(p)), of = (p: Pic) => parts(p)![2] || '', is = (p: Pic) => parts(p)![1]!.toLowerCase();
+  for (const a of all.filter((p) => is(p) === 'after')) { const b = all.find((p) => is(p) === 'before' && of(p) === of(a)); if (b) { Object.assign(b, { pair: of(a), tag: 'Before' }); Object.assign(a, { pair: of(a), tag: 'After', now: 1 }); } }
 }
 const isBox = (b: unknown) => Array.isArray(b) && b.length === 4 && b.every((x) => typeof x === 'number' && x >= 0 && x <= 100);
 const ITEM_KEYS = words('id name name2 text text2 md html tag tags pics videos sounds facts colors links options advice why tick about cells head at kind next print auto from');
@@ -60,6 +67,12 @@ export class Content {
     return out;
   }
 
+  /** Two pictures of different widths can't lie on each other. A page that became longer is fine. */
+  #sizes(l: Pic[], where: string): void {
+    const size = (p: Pic) => { const raw = this.media.jobs.get(p.src!)?.raw; return raw && isPng(raw) ? [raw.readUInt32BE(16), raw.readUInt32BE(20)] : null; };
+    for (const p of l.filter((x) => x.now && x.src)) { const old = l.find((x) => x.pair === p.pair && !x.now && x.src), a = old && size(old), b = size(p); if (a && b && Math.abs(a[0]! - b[0]!) > a[0]! / 100) this.warnings.push(`${where}: "${old.label}" is ${a.join(' by ')}, "${p.label}" is ${b.join(' by ')}. Take both in the same window, so that only the change differs`); }
+  }
+
   #item(i: any, s: any, seen: Set<string>): Item | null {
     const where = `${s.name} / ${i.id || i.name || '?'}`, { errors, warnings, media } = this; this.#unknown(i, ITEM_KEYS, where);
     if (!isId.test(String(i.id ?? ''))) { errors.push(`${where}: "id" is missing, or has characters other than letters, digits and . _ - + ~`); return null; }
@@ -99,6 +112,8 @@ export class Content {
     if (i.kind && !['start', 'step', 'choice', 'end'].includes(i.kind)) errors.push(`${where}: kind is start, step, choice or end`);
     o.print = sha('print' in i ? String(i.print) : JSON.stringify(without(o, 'advice', 'tag', 'tags', 'next', 'auto', 'from', 'at', ...(i.at ? ['pics'] : []))), 8);
     if ('print' in i) o.own = 1;
+    // after the fingerprint: how two pictures are shown is no change of the thing
+    if (o.pics && !i.at) { pairPictures(o.pics, i.pics); this.#sizes(o.pics, where); }
     return o;
   }
 
