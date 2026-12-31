@@ -1,6 +1,6 @@
 // The page at its private address: Send, drafts, the next round, and who may not come in. node tests/serve.test.ts
 import { spawn } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { chrome, nap } from '../skills/human-review-loop/scripts/chrome.ts';
@@ -8,7 +8,7 @@ import { ok, run, script, test, type } from './lib.ts';
 
 const b = await chrome(); let content = '';
 const wait = (...more: string[]) => { // the command that the agent leaves running
-  const p = spawn('node', [script('serve.ts'), content, ...more], { env: { ...process.env, HUMAN_REVIEW_OPEN: join(content, '../open.sh') } }), r = { out: '', code: null as number | null, link: '' }; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { r.out += d; r.link ||= r.out.match(/http:\S+/)?.[0] || ''; }); p.on('close', (c) => (r.code = c)); return r;
+  const p = spawn('node', [script('serve.ts'), content, ...more], { env: { ...process.env, HUMAN_REVIEW_OPEN: join(content, '../open.sh') } }), r = { out: '', code: null as number | null, link: '', end: () => p.kill('SIGKILL') }; for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { r.out += d; r.link ||= r.out.match(/http:\S+/)?.[0] || ''; }); p.on('close', (c) => (r.code = c ?? -1)); return r;
 };
 const until = async (what: () => unknown, ms = 8000) => { for (const t = Date.now(); Date.now() - t < ms;) { if (await what()) return true; await nap(30); } return false; };
 const get = (link: string, path: string, headers: Record<string, string> = {}, method = 'GET') => new Promise<number>((yes, no) => { const u = new URL(link); request({ host: u.hostname, port: u.port, path, method, headers }, (r) => { yes(r.statusCode!); r.destroy(); }).on('error', no).end(); });
@@ -44,8 +44,17 @@ await test(async (d) => {
   await b.js(`document.getElementById('send').click()`); ok('a second Send waits beside the first', await until(() => /pressed Send 2 more times/.test(run('answer.ts', content))));
   const late = wait(); ok('and the next command finds it', await until(() => late.code !== null) && /still cold/.test(late.out) && /and one more thing/.test(late.out) && /Round 2 is saved/.test(late.out) && /Round 3 is saved/.test(late.out), late.out); ok('it says to start again before the work', /start this command again/.test(late.out)); ok('and then nothing is unread', !/NOT READ YET/.test(run('answer.ts', content))); ok('at the same address', late.link === link, late.link);
   const short = wait('--minutes', '0.01'); ok('it can wait for a limited time', await until(() => short.code !== null) && short.code === 0 && /Nothing was sent yet/.test(short.out), short.out);
-  const [one, two] = [wait(), wait('--minutes', '5')]; await until(() => one.link && two.link); await nap(300);
+  // one listens, and a second one is told so
+  const help = run('serve.ts', '--help'); ok('the help has all of it, and no code', /--take-over/.test(help) && /Nothing is sent anywhere else\.\s*$/.test(help), help);
+  const zero = wait(); await until(() => zero.link); const two = wait(); ok('a second agent is turned away', await until(() => two.code !== null) && two.code === 1 && /NOT LISTENING: another command listens to this page already, since \d\d:\d\d/.test(two.out) && zero.code === null, two.out);
+  const one = wait('--minutes', '5', '--take-over'); ok('unless it takes over', await until(() => zero.code !== null && one.link) && zero.code === 0 && /Another agent has taken over/.test(zero.out) && /Waiting for Send/.test(one.out) && one.code === null, zero.out + one.out);
+  const send = (t: string) => fetch(`http://${own}/-/send`, { method: 'POST', headers: { 'x-key': new URL(one.link).searchParams.get('key')! }, body: `T: my review\n(round 4, page x of 1 May 2026, 10:00)\n\nPlease change:\n1. [x] P: X\n   → ${t}\n` }), rounds = () => readdirSync(join(d, 'rounds')).filter((f) => f.endsWith('.json')).length, had = rounds();
+  await send('only for one'); ok('the answer goes to that one', await until(() => one.code !== null) && /only for one/.test(one.out) && !/only for one/.test(zero.out + two.out) && rounds() === had + 1, one.out);
+  // many at the same moment, and an answer that lies there already: one gets it
+  await send('who is first'); const many = [wait(), wait(), wait(), wait()]; await until(() => many.filter((m) => m.code !== null).length >= 3); await nap(500);
+  const got = many.filter((m) => /who is first/.test(m.out)); ok('of four at once, one gets it', got.length === 1 && got[0]!.code === 0 && rounds() === had + 2 && !many.some((m) => /ENOENT/.test(m.out)), many.map((m) => m.code + m.out));
+  for (const m of many) if (m.code === null) m.end(); await until(() => many.every((m) => m.code !== null)); const last = wait(); ok('when nobody listens any more, the next one can', await until(() => /Waiting for Send/.test(last.out)), last.out); await nap(300);
   ok('it can be stopped', /has ended/.test(run('serve.ts', content, '--stop')) && await until(() => get(link, '/').then(() => false, () => true)).catch(() => true));
-  ok('and who waits for it ends too', await until(() => one.code !== null && two.code !== null) && !one.code && !two.code && /was stopped/.test(one.out) && !/started again/.test(one.out + two.out), one.out + two.out); await nap(600); ok('without starting it again', !existsSync(join(d, '.live/server.json')));
+  ok('and who waits for it ends too', await until(() => last.code !== null) && !last.code && /was stopped/.test(last.out) && !/started again/.test(last.out), last.out); await nap(600); ok('without starting it again', !existsSync(join(d, '.live/server.json')));
   await say('x', 'after the end'); ok('a page without its server keeps the answers', await until(async () => /can't be reached/.test(await see('#hint'))) && /after the end/.test(await b.js('review.answer().text')), await see('#hint')); ok('and then Copy stands there instead of Send', (await shows()) === 'copy', await shows()); ok('no errors', !b.errors.length, b.errors);
 }, async () => { if (existsSync(content)) run('serve.ts', content, '--stop'); await b.close(); });

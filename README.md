@@ -31,10 +31,10 @@ Claude Code starts as soon as you press Send. Some other agents have to be told 
 
 ### Let only one agent listen
 
-After it gives you the page, your agent listens for Send. **Let only one agent do that for each project.** If two listen, both get the same answer, and both start to change the same files.
+After it gives you the page, your agent listens for Send. **Only one agent does that for each project**, because two would both start on the same answer and change the same files. A second one that tries is turned away, and tells you so.
 
-- **More agents or chats?** They can work on the project. Tell them: "Don't listen to the review page. Another agent does."
-- **Another agent takes over?** Tell the first one: "Stop listening to the review page." Then tell the new one: "Listen to the review page, and give me its address." From then on, use the address that it gives you.
+- **More agents or chats?** They can all work on the project. Only the one that listens gets what you send.
+- **Another agent takes over?** Tell the new one: "Take over the review page." The first one stops listening by itself.
 - **Nobody was listening?** The page says so, and what you sent is saved. Tell your agent "I sent it".
 - **Several projects?** Each has its own page, and can have its own agent.
 
