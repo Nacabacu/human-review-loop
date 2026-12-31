@@ -7,6 +7,8 @@
   import { next, open, skipped, talking, view, visit } from './view.svelte.ts';
   let field: HTMLTextAreaElement, sheet: HTMLDialogElement, text: HTMLDetailsElement, sure: HTMLDialogElement, no: HTMLButtonElement, note = $state(''), sending = $state(false);
   const all = [...items.values()].filter(asks), a = $derived(answer()), waiting = $derived(all.filter(isOpen)), n = $derived(waiting.length), direct = $derived(!!live && status.connected), sent = $derived(S.sent?.code === D.code ? S.sent : null), unheard = $derived(!!sent && !sent.pasted && !sent.heard), over = $derived(n > 0 && !view.step && waiting.every((i) => skipped.has(i.id)));
+  // beside the sheet, pressed and let go there. Its own edges and the gaps in it are the sheet, though the browser names the same element for both
+  let from = false; const outside = (e: MouseEvent) => { const r = sheet.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   const many = (k: number) => `${k} answer${k === 1 ? '' : 's'}`, list = $derived(mine());
   const main = $derived(over ? `That was all. You skipped ${n}` : n ? `${n} left` : all.length ? '✓ All done' : a.n ? many(a.n) : 'Comment on anything');
   const hint = $derived.by(() => {
@@ -47,7 +49,7 @@
   </div>
 </div>
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog id="sheet" aria-labelledby="sheet-title" bind:this={sheet} onclick={(e) => { if (e.target === sheet) sheet.close(); }}>
+<dialog id="sheet" aria-labelledby="sheet-title" bind:this={sheet} onpointerdown={(e) => { from = outside(e); }} onclick={(e) => { if (from && outside(e)) sheet.close(); }}>
   <header><h2 id="sheet-title">Your {many(a.n)}</h2><button type="button" onclick={() => sheet.close()}>Close</button></header>
   {#each list as { i, t } (i.id)}{const p = $derived(face(i))}
     <div class="mine">{#if p?.src}<Picture {p} alt="" />{:else}<i class="nopic">{i.options ? '?' : 'Aa'}</i>{/if}<div><b>{i.name}</b><p>{t}</p><button type="button" onclick={() => { sheet.close(); visit(i); }}>Go there</button><button type="button" onclick={() => { talking.delete(i.id); takeAway(i); }}>Take away</button></div></div>

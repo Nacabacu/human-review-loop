@@ -271,10 +271,10 @@ dialog::backdrop{background:#000b}
 #sheet{width:min(720px,100vw);max-width:none;max-height:86dvh;margin:auto auto 0;padding:18px 20px 24px;border-width:1px 1px 0;border-radius:16px 16px 0 0;overflow:auto}#sheet header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .mine{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}.mine .pic,.mine .nopic{width:76px;height:54px;margin:0;border-radius:6px}.mine p{margin:0;white-space:pre-line;color:var(--soft)}.mine button,#clear{min-height:40px;padding:0;margin-right:20px;border:0;text-decoration:underline;text-underline-offset:3px}
 #sheet .main{width:100%;min-height:50px;margin:12px 0 4px;font-size:17px}#sheet summary{padding:9px 0}#answer{height:150px;min-height:0;field-sizing:fixed;margin-bottom:8px;font-size:15px}
-/* held at the top: when what is below the picture changes, the picture stays where it is */
-#big{width:96vw;max-width:1400px;max-height:96dvh;margin:2dvh auto auto;overflow:auto;scrollbar-gutter:stable}
-#big header{display:flex;gap:10px;align-items:center;margin-bottom:12px}#big header h3{flex:1;text-align:center}#big header small{color:var(--soft);font-size:15px;white-space:nowrap}#big header i{font-style:normal}#big header button{display:flex;gap:6px;align-items:center}
-#views,#states{justify-content:center}
+/* always equally high: the picture hangs at the top and the buttons stand at the bottom, whatever is between them. So nothing moves under the hand from one thing to the next */
+#big{width:96vw;max-width:1400px;height:96dvh;max-height:none;margin:2dvh auto auto;overflow:auto;scrollbar-gutter:stable}#big[open]{display:flex;flex-direction:column}#big>*{flex:none}
+#big header{position:sticky;top:-18px;z-index:3;display:flex;gap:10px;align-items:center;margin:-18px -20px 12px;padding:14px 20px 10px;background:var(--card)}#big header h3{flex:1;text-align:center}#big header small{color:var(--soft);font-size:15px;white-space:nowrap}#big header i{font-style:normal}#big header button{display:flex;gap:6px;align-items:center}
+#views,#states{justify-content:center}.notes{display:inline-block;min-width:20px;margin-left:7px;padding:0 5px;border-radius:10px;background:var(--mark);color:#fff;font-size:13px;line-height:20px;text-align:center}
 #stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;cursor:crosshair}
 #stage img{display:block;max-width:100%;max-height:66dvh;border-radius:6px}
 #stage.long img{max-height:none}
@@ -284,7 +284,7 @@ dialog::backdrop{background:#000b}
 #pins div{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;max-width:760px;margin:8px auto}
 #pins b{padding-top:9px;text-align:right}
 #big .about{max-width:72ch;margin:4px auto;text-align:center}#big .about span{margin-left:14px;color:var(--soft)}#big .about b{color:var(--ink)}#answerbox{max-width:760px;margin:10px auto;scroll-margin-bottom:84px}
-#big footer{position:sticky;bottom:-18px;display:flex;gap:10px;justify-content:center;margin:12px -20px -18px;padding:12px 20px;background:var(--card);border-top:1px solid var(--line)}#big footer button{flex:0 1 240px;min-height:48px;font-size:17px}
+#big footer{position:sticky;bottom:-18px;display:flex;gap:10px;justify-content:center;z-index:3;margin:auto -20px -18px;padding:12px 20px;background:var(--card);border-top:1px solid var(--line)}#big footer button{flex:0 1 240px;min-height:48px;font-size:17px}
 
 @media(max-width:860px){
   .body{display:block}
@@ -302,7 +302,7 @@ dialog::backdrop{background:#000b}
   .bar .row{gap:8px;padding:8px 12px}.bar .row>button{padding:8px 14px}.pair.wide>div{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tile .talk{font-size:14px;padding:4px 4px 6px}.outs{margin-left:20px}
   /* the large view has the whole screen, and everything stays near the thumb */
   #big{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0 12px 12px;border:0;border-radius:0}#big header{position:sticky;top:0;z-index:3;margin:0 -12px 10px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}#big header h3{order:-1;text-align:left;font-size:17px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}#big header button{min-width:44px;min-height:44px;justify-content:center;padding:4px 10px}#prev span,#following span{display:none}#prev i,#following i{font-size:24px;line-height:1}
-  #stage{margin:0 auto}#stage img{max-height:62dvh}#big footer{bottom:-12px;margin:12px -12px -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}#big footer button{flex:1}#pins div{grid-template-columns:22px 1fr}#pins div button{grid-column:2;justify-self:start}
+  #stage{margin:0 auto}#stage img{max-height:62dvh}#big footer{bottom:-12px;margin:auto -12px -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}#big footer button{flex:1}#pins div{grid-template-columns:22px 1fr}#pins div button{grid-column:2;justify-self:start}
   .screen{grid-template-columns:minmax(0,1fr);gap:12px}.screen .marked{position:sticky;top:52px;z-index:2;max-height:40dvh;background:var(--bg)}.screen .marked>div{max-width:320px;margin:0 auto}.panel{position:static}
   .beside{grid-template-columns:minmax(0,1fr)}.shown{position:static;max-width:230px}.beside.flat .shown{max-width:none}
   .rows,.rows tbody{display:block}.rows tr{display:grid;border-bottom:1px solid var(--line);padding:8px 0}.rows tr.names{display:none}

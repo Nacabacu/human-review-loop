@@ -96,6 +96,7 @@ function sideBySide(i: Item, old: Snapshot, label: string, media: Media, base: s
   const changed = new Set(p.map(([, n]) => n.sha)), used = new Set<string>(), front: Pic[] = [];
   for (const [o, n] of p) {
     const q = i.pics.find((x) => x.src && x.label === n.label); if (!q) continue;
+    if (!o && q.pair && q.tag) { front.push(q); continue; } // a new pair says itself which of its two pictures is the old one
     const more = p.length > 1 ? n.label + ': ' : '', pair = p.length > 1 ? n.label : '';
     if (o) { used.add(o.sha); front.push({ ...(o.pixel ? { pixel: 1 } : {}), label: more + label, pair, tag: label, src: existsSync(join(base, o.file)) ? media.add(o.file, i.id) : null }); }
     front.push({ ...q, label: more ? more + 'now' : o || !n.label ? 'Now' : n.label, pair, tag: 'Now', now: 1 });
