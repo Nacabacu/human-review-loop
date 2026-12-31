@@ -271,7 +271,8 @@ dialog::backdrop{background:#000b}
 #sheet{width:min(720px,100vw);max-width:none;max-height:86dvh;margin:auto auto 0;padding:18px 20px 24px;border-width:1px 1px 0;border-radius:16px 16px 0 0;overflow:auto}#sheet header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .mine{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}.mine .pic,.mine .nopic{width:76px;height:54px;margin:0;border-radius:6px}.mine p{margin:0;white-space:pre-line;color:var(--soft)}.mine button,#clear{min-height:40px;padding:0;margin-right:20px;border:0;text-decoration:underline;text-underline-offset:3px}
 #sheet .main{width:100%;min-height:50px;margin:12px 0 4px;font-size:17px}#sheet summary{padding:9px 0}#answer{height:150px;min-height:0;field-sizing:fixed;margin-bottom:8px;font-size:15px}
-#big{width:96vw;max-width:1400px;max-height:96dvh;overflow:auto}
+/* held at the top: when what is below the picture changes, the picture stays where it is */
+#big{width:96vw;max-width:1400px;max-height:96dvh;margin:2dvh auto auto;overflow:auto;scrollbar-gutter:stable}
 #big header{display:flex;gap:10px;align-items:center;margin-bottom:12px}#big header h3{flex:1;text-align:center}#big header small{color:var(--soft);font-size:15px;white-space:nowrap}#big header i{font-style:normal}#big header button{display:flex;gap:6px;align-items:center}
 #views,#states{justify-content:center}
 #stage{position:relative;width:fit-content;max-width:100%;margin:0 auto;cursor:crosshair}
