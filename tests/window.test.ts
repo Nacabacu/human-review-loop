@@ -26,6 +26,9 @@ await test(async (d) => {
     for (const id of ['N2', 'N3']) { await show(id); where.push(await at('#fine') + ' ' + await at('#shut')); await b.js(`document.querySelector('#big').scrollTop = 9999`); await nap(40); where.push(await at('#fine') + ' ' + await at('#shut')); } ok(`${w}: the buttons are at the same place for every thing, also far down`, new Set(where).size === 1, where);
     await b.js(`document.querySelector('#shut').click()`);
   }
+  // "Not right" opens a box to write in. It measures itself, so without a width of its own it shrinks to nothing, one letter in each line
+  for (const [w, h, mobile] of [[1280, 800, false], [700, 800, false], [390, 844, true]] as const) { await b.size(w, h, { mobile }); await b.go(join(d, 'human-review.html')); await nap(200); await b.js('localStorage.clear()'); await show('N2'); await b.js(`document.querySelector('#bad').click()`); await nap(100);
+    const [box, words, high] = await b.js<number[]>(`(() => { const a = document.querySelector('#answerbox'), p = a.querySelector('p').getBoundingClientRect(); return [a.clientWidth, p.width, p.height].map(Math.round); })()`), room = Math.min(760, w * .8); ok(`${w}: the box for a comment is as wide as there is room`, box! >= room && words! >= room && high! < 60, [box, words, high]); await b.js(`document.querySelector('#answerbox .cancel').click(), document.querySelector('#shut').click()`); }
   // a picture keeps its shape: also pixel art larger than the screen, a pair of two shapes, and after the window was made smaller
   const shape = () => b.js<number>(`(() => { const i = document.querySelector('#stage img'), r = i.getBoundingClientRect(); return Math.round(r.width / r.height * i.naturalHeight / i.naturalWidth * 100) / 100; })()`);
   for (const [w, h, mobile] of [[1280, 800, false], [900, 500, false], [390, 844, true]] as const) { await b.size(w, h, { mobile }); await b.go(join(d, 'human-review.html')); await nap(200); const all: string[] = [];

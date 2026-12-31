@@ -283,7 +283,7 @@ dialog::backdrop{background:#000b}
 #aim{text-align:center;color:var(--soft);font-size:15px;margin:8px 0}
 #pins div{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;max-width:760px;margin:8px auto}
 #pins b{padding-top:9px;text-align:right}
-#big .about{max-width:72ch;margin:4px auto;text-align:center}#big .about span{margin-left:14px;color:var(--soft)}#big .about b{color:var(--ink)}#answerbox{max-width:760px;margin:10px auto;scroll-margin-bottom:84px}
+#big .about{max-width:72ch;margin:4px auto;text-align:center}#big .about span{margin-left:14px;color:var(--soft)}#big .about b{color:var(--ink)}#answerbox{width:100%;max-width:760px;margin:10px auto;scroll-margin-bottom:84px}
 #big footer{position:sticky;bottom:-18px;display:flex;gap:10px;justify-content:center;z-index:3;margin:auto -20px -18px;padding:12px 20px;background:var(--card);border-top:1px solid var(--line)}#big footer button{flex:0 1 240px;min-height:48px;font-size:17px}
 
 @media(max-width:860px){
