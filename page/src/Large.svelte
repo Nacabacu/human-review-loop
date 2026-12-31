@@ -2,7 +2,7 @@
   // One picture large, with numbered spots, and the answer below it
   import { tick } from 'svelte';
   import Again from './Again.svelte';
-  import { allPins, picked, reasons, said, set, spot, ticked, wrong, type Pin } from './answers.svelte.ts';
+  import { allPins, picked, pins, reasons, said, set, spot, ticked, wrong, type Pin } from './answers.svelte.ts';
   import { allPics, face, forTiles, isBefore, isLong, items, media, oldPics, paired, sides, type Pic } from './model.ts';
   import { closeLarge, large, listNow, step, talking, view } from './view.svelte.ts';
   let box: HTMLDialogElement, stage = $state<HTMLElement>();
@@ -17,9 +17,12 @@
   // pixel art grows by whole steps. A drawing (SVG) often has no size of its own, and would be shown with none
   let own = $state(0); const isSvg = $derived(!!p?.src && media[p.src]!.startsWith('data:image/svg')), room = () => (innerWidth < 561 ? innerWidth : innerWidth * .8);
   // before and after grow by the same, and are equally wide: only what has changed may move
-  const both = $derived((mine || []).filter((x) => x.p.src && x.p.w).map((x) => x.p)), times = (q: Pic) => Math.min(8, Math.max(1, Math.floor(Math.min(room() / q.w!, innerHeight * .6 / q.h!)))), wide = (q: Pic) => Math.min(q.w!, room(), isLong(q) ? Infinity : innerHeight * (innerWidth < 561 ? .62 : .66) * q.w! / q.h!);
+  // how many comments are on these pictures, so that nobody looks for what they have written
+  const notes = (l: { p: Pic; n: number }[]) => (i ? pins(i).filter((q) => l.some((x) => x.n < now.length && (x.p.label || String(x.n + 1)) === q.p)).length : 0);
+  const both = $derived((mine || []).filter((x) => x.p.src && x.p.w).map((x) => x.p)), times = (q: Pic) => Math.min(8, Math.floor(Math.min(room() / q.w!, innerHeight * .6 / q.h!))), wide = (q: Pic) => Math.min(q.w!, room(), isLong(q) ? Infinity : innerHeight * (innerWidth < 561 ? .62 : .66) * q.w! / q.h!);
+  // a width that is set here has the height in it already. A second limit from the style would pull the picture out of shape
   const uneven = $derived(both.length > 1 && both.some((q) => q.w !== both[0]!.w || q.h !== both[0]!.h));
-  const width = $derived(!p?.src ? null : p.pixel && p.w ? Math.min(...[p, ...both].map(times)) * p.w + 'px' : uneven && p.w ? Math.floor(Math.min(...both.map(wide))) + 'px' : isSvg && own ? Math.round(Math.min(room(), innerHeight * .66 * own)) + 'px' : null);
+  const width = $derived(!p?.src ? null : p.pixel && p.w && [p, ...both].every(times) ? Math.min(...[p, ...both].map(times)) * p.w + 'px' : (uneven || p.pixel) && p.w ? Math.floor(Math.min(...[p, ...both].map(wide))) + 'px' : isSvg && own ? Math.round(Math.min(room(), innerHeight * .66 * own)) + 'px' : null);
   const loaded = (e: Event) => { const m = e.currentTarget as HTMLImageElement; own = m.naturalWidth / m.naturalHeight || 1; };
   const focus = async (k: number) => { await tick(); box.querySelectorAll<HTMLElement>('#pins textarea')[k]?.focus(); };
   function point(e: MouseEvent) {
@@ -35,20 +38,22 @@
   function good() { const x = i!, yes = !ticked(x); set('ok ' + x.id, yes ? x.print : ''); if (yes && view.walk) step(1); }
   async function bad() { const x = i!; talking.add(x.id); if (x.tick) wrong(x); await tick(); box.querySelector('#answerbox')?.scrollIntoView({ block: 'nearest' }); }
 </script>
+{#snippet count(k: number)}{#if k}<b class="notes" role="img" aria-label={k === 1 ? '1 comment' : k + ' comments'}>{k}</b>{/if}{/snippet}
+<!-- only Close and Esc end it: a click beside a button is no wish to leave, and a review is many clicks -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<dialog id="big" aria-labelledby="big-title" bind:this={box} onclick={(e) => { if (e.target === box) closeLarge(); }} onclose={() => { if (!box.open) closeLarge(); }} onkeydown={keys}>
+<dialog id="big" aria-labelledby="big-title" bind:this={box} onclose={() => { if (!box.open) closeLarge(); }} onkeydown={keys}>
   {#if i && p}
     <header><button type="button" id="prev" aria-label="Previous" onclick={() => step(-1)}><i aria-hidden="true">‹</i><span>Previous</span></button><h3 id="big-title">{i.name}</h3>{#if row.length > 1 && place >= 0}<small>{place + 1} of {row.length}</small>{/if}<button type="button" id="following" aria-label="Next" onclick={() => step(1)}><span>Next</span><i aria-hidden="true">›</i></button><button type="button" id="shut" onclick={closeLarge}>Close</button></header>
     <div id="views" class="chips">
       {#if groups.pairs.length + groups.rest.length > 1}
-        {#each groups.pairs as l}<button type="button" aria-pressed={l === mine} onclick={() => large(i, (l.find((x) => x.p.tag === p.tag) || l.at(-1)!).n)}>{l[0]!.p.pair || 'The picture'}</button>{/each}
-        {#each groups.rest as { p: q, n: k }}<button type="button" aria-pressed={k === n} onclick={() => large(i, k)}>{q.label || k + 1}</button>{/each}
+        {#each groups.pairs as l}<button type="button" aria-pressed={l === mine} onclick={() => large(i, (l.find((x) => x.p.tag === p.tag) || l.at(-1)!).n)}>{l[0]!.p.pair || 'The picture'}{@render count(notes(l))}</button>{/each}
+        {#each groups.rest as { p: q, n: k }}<button type="button" aria-pressed={k === n} onclick={() => large(i, k)}>{q.label || k + 1}{@render count(notes([{ p: q, n: k }]))}</button>{/each}
       {/if}
     </div>
-    {#if mine && mine.length > 1}<div id="states" class="chips">{#each mine as { p: q, n: k }}<button type="button" aria-pressed={k === n} onclick={() => large(i, k)}>{q.tag}</button>{/each}</div>{/if}
+    {#if mine && mine.length > 1}<div id="states" class="chips">{#each mine as { p: q, n: k }}<button type="button" aria-pressed={k === n} onclick={() => large(i, k)}>{q.tag}{@render count(notes([{ p: q, n: k }]))}</button>{/each}</div>{/if}
     <div class={{ long: isLong(p), old, high: !!p.w && p.w < p.h! }} id="stage" bind:this={stage} onclick={point}>
       <!-- one picture, whose source changes: the old one stays until the new one is there, so nothing blinks -->
-      {#if p.src}<img decoding="sync" src={media[p.src]} alt={i.name + (p.label ? ', ' + p.label : '')} class={p.pixel ? 'pixel' : null} style:background={p.back} style:width onload={loaded}>{:else}<span class="pic none"></span>{/if}
+      {#if p.src}<img decoding="sync" src={media[p.src]} alt={i.name + (p.label ? ', ' + p.label : '')} class={p.pixel ? 'pixel' : null} style:background={p.back} style:width style:max-height={width && 'none'} onload={loaded}>{:else}<span class="pic none"></span>{/if}
       {#each p.pins || [] as [x, y, n]}<i class="ring" style:left="{x}%" style:top="{y}%"><b>{n}</b></i>{/each}
       {#each here as { q }, k}<button type="button" class="pin" aria-label="Spot {k + 1}" style:left="{q.x}%" style:top="{q.y}%" onclick={() => focus(k)}>{k + 1}</button>{/each}
     </div>
